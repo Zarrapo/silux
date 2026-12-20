@@ -104,7 +104,7 @@ from .pages.storage import StoragePage
 from .pages.system import SystemPage
 from .sampler import Sampler
 from .theme import ui_font
-from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline
+from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, ScrollPage, Sparkline
 
 # (etiqueta, ¿implementada?)
 # El orden va de arriba abajo por el equipo (procesador, cachés, placa, memoria,
@@ -128,6 +128,8 @@ SECTIONS = (
     ("nav.benchmark", True),
     ("nav.sensors", True),
     ("nav.settings", True),
+    # Prototype (interfaz 1.7b, option A): the last entry of the bar.
+    ("nav.about", True),
 )
 
 # Por debajo de este ancho la barra lateral estorba más de lo que ayuda.
@@ -372,6 +374,24 @@ class _TareaDeRed(QObject):
             self.done.emit(resultado, error)
         except RuntimeError:
             pass                                       # the window closed meanwhile
+
+
+class AboutPage(ScrollPage):
+    """Prototype (interfaz 1.7b, option A): «About Silux» as a page of its
+    own, the last entry of the sidebar. It holds Settings' about card."""
+
+    def __init__(self, card: QWidget) -> None:
+        super().__init__()
+        m = theme.METRICS
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        root = QWidget()
+        root.setObjectName("Root")
+        self.setWidget(root)
+        column = QVBoxLayout(root)
+        column.setContentsMargins(m.page_margin, m.page_margin, m.page_margin, m.page_margin)
+        column.addWidget(card)
+        column.addStretch(1)
 
 
 class MainWindow(QMainWindow):
@@ -635,6 +655,7 @@ class MainWindow(QMainWindow):
         self.settings_page.relaunch_requested.connect(self._relaunch)
         self.settings_page.welcome_requested.connect(self.show_welcome)
         self.settings_page.whats_new_requested.connect(self.show_whats_new)
+        self.about_page = AboutPage(self.settings_page.about_card)
         self.settings_page.repoint_shortcuts()
         self.settings_page.elevation_requested.connect(self._on_elevation_requested)
         self.settings_page.explain_requested.connect(self._explicar_permisos)
@@ -651,7 +672,7 @@ class MainWindow(QMainWindow):
                      self.memory_page, self.graphics_page, self.storage_page,
                      self.network_page, self.devices_page, self.battery_page,
                      self.system_page, self.benchmarks_page,
-                     self.monitor_page, self.settings_page):
+                     self.monitor_page, self.settings_page, self.about_page):
             self.stack.addWidget(page)
         self._atrasadas: set = set()
         self.stack.currentChanged.connect(self._poner_al_dia)

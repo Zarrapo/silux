@@ -1824,6 +1824,7 @@
   "module.load.loading": "Loading…",
   "module.load.now": "Load now",
   "module.load.until_boot": "“Load now” loads it until the computer shuts down, with the administrator password.",
+  "nav.about": "About Silux",
   "nav.battery": "Battery",
   "nav.benchmark": "Benchmark",
   "nav.board": "Motherboard",
