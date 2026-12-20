@@ -3039,6 +3039,7 @@
   "time.seconds": "{n} s",
   "updates.available": "Hay una versión nueva: {version}.",
   "updates.button": "Actualizar a {version}",
+  "updates.button.short": "Nueva versión",
   "updates.checking": "Buscando…",
   "updates.done": "Silux se ha actualizado a la {version}. Reinicia la aplicación para usar la versión nueva.",
   "updates.done.later": "Más tarde",

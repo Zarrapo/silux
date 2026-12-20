@@ -812,8 +812,8 @@ class MainWindow(QMainWindow):
         self.nav_toggle.clicked.connect(self._toggle_nav)
         cabecera.addWidget(self.nav_toggle, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        # At the foot, from the top: one notice (a new version, else asking
-        # for this version's report), «Comunidad», and the version.
+        # At the foot, from the top: a new version's button, the coffee and
+        # the ask for this version's report, each when it applies.
         column.addLayout(cabecera)
         column.addWidget(self.nav, 1)
         # The new version's notice leads to Settings, where it is installed.
@@ -955,10 +955,11 @@ class MainWindow(QMainWindow):
         self._whats_new = None
 
     def _paint_foot(self) -> None:
-        """One notice at a time, the new version's first; folded, icons."""
+        """The new version's button and the report's ask, both when both
+        apply (the author's decision); folded, icons. In a low window the
+        ask gives way first (`_fit_report_ask`), down to its icon."""
         folded = self._nav_delegate.folded
-        asking = (self.prefs.report_pending == __version__
-                  and not self.update_button.isVisibleTo(self.nav_panel))
+        asking = self.prefs.report_pending == __version__
         self.report_notice.setVisible(asking)
         self.report_ask.setVisible(not folded)
         self.report_dismiss.setVisible(not folded)
@@ -1810,10 +1811,11 @@ class MainWindow(QMainWindow):
         text = None
         if nueva is not None:
             text = _("updates.button").format(version=render.version(nueva.version_text))
-            # Folded, an arrow that says the rest when the pointer is on it.
+            # In the bar, two words that fit its width on one line («Actualizar
+            # a 2026.12.24» took two); folded, an arrow. The version, on hover.
             folded = self._nav_delegate.folded
-            self.update_button.setText("↑" if folded else text)
-            self.update_button.setToolTip(text if folded else "")
+            self.update_button.setText("↑" if folded else _("updates.button.short"))
+            self.update_button.setToolTip(text)
         self.update_button.setVisible(nueva is not None)
         if hasattr(self, "report_notice"):
             self._paint_foot()

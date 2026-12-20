@@ -1,7 +1,7 @@
 """«Enviar mi informe»: saved in the data folder, copied and Discord opened,
 for the person to paste it there. Nothing is sent by itself. After an update
 the sidebar asks once for that version's report, under a new version's
-notice and above «Comunidad»; the welcome explains it with the same button."""
+button when there is one too; the welcome explains it with the same button."""
 
 import os
 import pathlib
@@ -17,7 +17,7 @@ from tests.test_equipos import EQUIPOS, foto
 
 try:
     from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QPushButton
 except ImportError:                                    # pragma: no cover
     QApplication = None
 
@@ -148,7 +148,10 @@ class TestSendReport(unittest.TestCase):
         window._note_this_version()
         self.assertFalse(self.asks(window))
 
-    def test_a_new_version_comes_first(self):
+    def test_a_new_version_and_the_ask_show_together(self):
+        # The new version's button took the ask's place, and a report not
+        # sent yet wasn't asked for while an update was pending: both show
+        # now, the button above (the author's decision).
         from silux import updates
         window = self.window(welcome_shown=True)
         window._note_this_version()
@@ -156,7 +159,11 @@ class TestSendReport(unittest.TestCase):
             version=(2099, 1, 1), tag="2099.1.1", url="https://example.invalid")
         window._pintar_version_nueva()
         self.assertTrue(window.update_button.isVisibleTo(window.nav_panel))
-        self.assertFalse(self.asks(window))
+        self.assertTrue(self.asks(window))
+        self.assertLess(window.update_button.y(), window.report_notice.y())
+        # And Settings still has its own way to send it.
+        self.assertTrue(any(b.text() == _("settings.report.send")
+                            for b in window.settings_page.findChildren(QPushButton)))
 
     def test_community_opens_discord(self):
         from silux.ui.pages.settings import COMMUNITY_URL
