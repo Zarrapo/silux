@@ -634,6 +634,7 @@ class MainWindow(QMainWindow):
         self._pintar_version_nueva()
         self.settings_page.relaunch_requested.connect(self._relaunch)
         self.settings_page.welcome_requested.connect(self.show_welcome)
+        self.settings_page.whats_new_requested.connect(self.show_whats_new)
         self.settings_page.repoint_shortcuts()
         self.settings_page.elevation_requested.connect(self._on_elevation_requested)
         self.settings_page.explain_requested.connect(self._explicar_permisos)
@@ -805,7 +806,6 @@ class MainWindow(QMainWindow):
         self.coffee_button = self._foot_button("coffee", lado_pie)
         self.coffee_button.setText(_("sidebar.coffee"))
         self.coffee_button.clicked.connect(self._open_coffee)
-        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.report_notice = QWidget()
         notice_row = QHBoxLayout(self.report_notice)
         notice_row.setContentsMargins(0, 0, 0, 0)
@@ -839,10 +839,17 @@ class MainWindow(QMainWindow):
         self.community_button = self._foot_button("community", lado_pie)
         self.community_button.setText(_("sidebar.community"))
         self.community_button.clicked.connect(self._open_community)
-        column.addWidget(self.community_button, 0, Qt.AlignmentFlag.AlignLeft)
         self._nav_column = column
-        column.addWidget(version)
-        column.addWidget(self.build_label)
+        # Prototype (interfaz 1.7b): the bar only navigates. The coffee, the
+        # community and the version go to «About Silux»; here they wait in a
+        # hidden holder, where the folding code that shows and hides them
+        # can't turn them into windows of their own.
+        self._old_foot = QWidget(panel)
+        old = QVBoxLayout(self._old_foot)
+        for widget in (self.coffee_button, self.community_button, version, self.build_label):
+            old.addWidget(widget)
+        self._old_foot.hide()
+        self._add_about_entry(column, lado_pie)
         self.nav_panel = panel
         self.set_nav_folded(self.prefs.nav_folded)
         self._pintar_version_nueva()
@@ -859,6 +866,10 @@ class MainWindow(QMainWindow):
             button.setIconSize(QSize(side, side))
             button.setIcon(icons.foot_icon(icon, self._palette.muted, side))
         return button
+
+    def _add_about_entry(self, column, side: int) -> None:
+        """Prototype (interfaz 1.7b): the way to «About Silux» at the bar's
+        foot. Each option being tried puts its own."""
 
     def _open_community(self) -> None:
         from .pages.settings import COMMUNITY_URL
