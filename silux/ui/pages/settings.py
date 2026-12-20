@@ -1003,9 +1003,9 @@ class SettingsPage(ScrollPage):
             card.body.addWidget(build)
         enlaces = QHBoxLayout()
         enlaces.setSpacing(8)
-        # The community has its own block below, with its link.
-        for texto, accion in ((_("sidebar.version.tip"), self.whats_new_requested.emit),
-                              (_("sidebar.coffee"), self._open_coffee)):
+        # The community has its own block below, with its link; the coffee
+        # stays at the sidebar's foot (the author's decision).
+        for texto, accion in ((_("sidebar.version.tip"), self.whats_new_requested.emit),):
             boton = Button(texto)
             boton.clicked.connect(accion)
             enlaces.addWidget(boton)
@@ -1118,8 +1118,10 @@ class SettingsPage(ScrollPage):
 
     def _gracias(self, nombres: tuple[str, ...]) -> QWidget:
         """Who sends reports, by name, with their permission (db.thanks)."""
+        # Plain text, separated by commas: badges made them look like tags
+        # (the author's decision, interfaz 1.7b).
         caja, self.thanks_names = self._names(_("about.thanks"), nombres,
-                                              _("about.thanks.why"))
+                                              _("about.thanks.why"), plain=True)
         return caja
 
     def _donors(self, names: tuple[str, ...]) -> QWidget:
@@ -1131,7 +1133,7 @@ class SettingsPage(ScrollPage):
         return box
 
     def _names(self, title: str, names: tuple[str, ...], why: str,
-               rich: bool = False) -> tuple[QWidget, ChipRow]:
+               rich: bool = False, plain: bool = False) -> tuple[QWidget, QWidget]:
         m = theme.METRICS
         caja = QWidget()
         columna = QVBoxLayout(caja)
@@ -1141,9 +1143,14 @@ class SettingsPage(ScrollPage):
         encabezado.setObjectName("ColumnTitle")
         columna.addWidget(encabezado)
         columna.addSpacing(2)
-        # Each name in its badge, in the accent, as the chips of a part.
-        chips = ChipRow()
-        chips.set_chips(names, loud=True)
+        if plain:
+            chips = QLabel(", ".join(names))
+            chips.setWordWrap(True)
+            chips.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        else:
+            # Each name in its badge, in the accent, as the chips of a part.
+            chips = ChipRow()
+            chips.set_chips(names, loud=True)
         columna.addWidget(chips)
         porque = QLabel(why)
         porque.setObjectName("Muted")

@@ -827,6 +827,9 @@ class MainWindow(QMainWindow):
         self.coffee_button = self._foot_button("coffee", lado_pie)
         self.coffee_button.setText(_("sidebar.coffee"))
         self.coffee_button.clicked.connect(self._open_coffee)
+        # The coffee stays at the foot, where it always was (the author's
+        # decision); the community and the version go to «About Silux».
+        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.report_notice = QWidget()
         notice_row = QHBoxLayout(self.report_notice)
         notice_row.setContentsMargins(0, 0, 0, 0)
@@ -861,13 +864,13 @@ class MainWindow(QMainWindow):
         self.community_button.setText(_("sidebar.community"))
         self.community_button.clicked.connect(self._open_community)
         self._nav_column = column
-        # Prototype (interfaz 1.7b): the bar only navigates. The coffee, the
-        # community and the version go to «About Silux»; here they wait in a
-        # hidden holder, where the folding code that shows and hides them
-        # can't turn them into windows of their own.
+        # Prototype (interfaz 1.7b): the community and the version go to
+        # «About Silux»; here they wait in a hidden holder, where the folding
+        # code that shows and hides them can't turn them into windows of
+        # their own.
         self._old_foot = QWidget(panel)
         old = QVBoxLayout(self._old_foot)
-        for widget in (self.coffee_button, self.community_button, version, self.build_label):
+        for widget in (self.community_button, version, self.build_label):
             old.addWidget(widget)
         self._old_foot.hide()
         self._add_about_entry(column, lado_pie)
@@ -3021,6 +3024,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.page and (motivo := seccion_que_falta(window, args.page)):
             print(motivo, file=sys.stderr)
             return 2
+        # Prototype (interfaz 1.7b), to look at: a new version found, as the
+        # check would leave it, so its notice at the bar's foot shows.
+        if fake := os.environ.get("SILUX_PROTO_NEW_VERSION"):
+            import types
+            window._version_nueva = types.SimpleNamespace(version_text=fake)
+            window._pintar_version_nueva()
         # Una sola pasada de eventos no basta: los layouts anidados dentro del
         # área de desplazamiento necesitan asentarse antes de grabar.
         QTimer.singleShot(400, app.quit)
