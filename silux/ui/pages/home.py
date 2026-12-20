@@ -311,6 +311,8 @@ class HomePage(ScrollPage):
     def _tarjeta(self, host: ResponsiveRow, titulo: str, seccion: str,
                  cuerpo: Optional[str] = "grafica") -> _TarjetaResumen:
         tarjeta = _TarjetaResumen(titulo, _(seccion), self._p, cuerpo=cuerpo)
+        # Prototype: Home's summary keeps its cards.
+        tarjeta.setProperty("keepcard", True)
         # The icon of the section it leads to, not Home's.
         tarjeta.setProperty("card_icon", seccion)
         tarjeta.setProperty("card_icon_color", self._p.muted)

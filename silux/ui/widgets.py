@@ -750,6 +750,13 @@ class Card(QFrame):
             row.addWidget(self._icon_label, 0, Qt.AlignmentFlag.AlignTop)
             row.addWidget(self._title_label, 1)
             outer.addLayout(row)
+            # Prototype: a section is its title and a rule under it.
+            rule = QFrame()
+            rule.setObjectName("SectionRule")
+            rule.setFixedHeight(1)
+            outer.addWidget(rule)
+        # Prototype: what the style tells a section from the page's header.
+        self.setProperty("titled", bool(title))
 
         self.body = QVBoxLayout()
         self.body.setContentsMargins(0, 0, 0, 0)
