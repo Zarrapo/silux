@@ -812,8 +812,9 @@ class MainWindow(QMainWindow):
         self.nav_toggle.clicked.connect(self._toggle_nav)
         cabecera.addWidget(self.nav_toggle, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        # At the foot, from the top: a new version's button, the coffee and
-        # the ask for this version's report, each when it applies.
+        # At the foot, from the top: a new version's button and the ask for
+        # this version's report together, each when it applies, and the
+        # coffee last, at the very bottom (the author's decision).
         column.addLayout(cabecera)
         column.addWidget(self.nav, 1)
         # The new version's notice leads to Settings, where it is installed.
@@ -822,14 +823,11 @@ class MainWindow(QMainWindow):
         self.update_button.clicked.connect(self.show_updates)
         column.addWidget(self.update_button)
         lado_pie = max(12, m.small_pt + 5)
-        # Above the report's notice, a line that is always there: it opens
+        # Under the report's notice, a line that is always there: it opens
         # the author's Ko-fi in the browser, and nothing else.
         self.coffee_button = self._foot_button("coffee", lado_pie)
         self.coffee_button.setText(_("sidebar.coffee"))
         self.coffee_button.clicked.connect(self._open_coffee)
-        # The coffee stays at the foot, where it always was (the author's
-        # decision); the community and the version go to «About Silux».
-        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.report_notice = QWidget()
         notice_row = QHBoxLayout(self.report_notice)
         notice_row.setContentsMargins(0, 0, 0, 0)
@@ -860,6 +858,9 @@ class MainWindow(QMainWindow):
         notice_row.addWidget(self.report_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         notice_row.addWidget(self.coffee_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         column.addWidget(self.report_notice)
+        # The coffee stays at the foot, the last line (the author's decision);
+        # the community and the version go to «About Silux».
+        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.community_button = self._foot_button("community", lado_pie)
         self.community_button.setText(_("sidebar.community"))
         self.community_button.clicked.connect(self._open_community)

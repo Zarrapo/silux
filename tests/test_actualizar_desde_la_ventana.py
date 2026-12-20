@@ -117,10 +117,20 @@ class TestLaVentana(unittest.TestCase):
         self.assertIs(v.stack.currentWidget(), page)
         self.assertTrue(page.update_install_row.isVisibleTo(page))
         self.assertIn("9999.12.31", page.update_install.text())
-        # Scrolled down to the group, its top in view.
-        top = page.updates_card.mapTo(page.viewport(), page.updates_card.rect().topLeft()).y()
-        self.assertGreater(page.verticalScrollBar().value(), 0)
-        self.assertTrue(0 <= top < page.viewport().height() // 3, top)
+        # Scrolled down to the group: the whole of it in view, its install
+        # button too. Its top reaches the page's top only if enough follows
+        # it; near the end of Settings (with «About Silux» out of it, only
+        # «Restablecer» is below), the page ends and the group sits lower.
+        bar = page.verticalScrollBar()
+        self.assertGreater(bar.value(), 0)
+        viewport = page.viewport()
+        for widget in (page.updates_card, page.update_install):
+            with self.subTest(widget=widget.objectName() or type(widget).__name__):
+                top = widget.mapTo(viewport, widget.rect().topLeft()).y()
+                bottom = widget.mapTo(viewport, widget.rect().bottomLeft()).y()
+                self.assertTrue(0 <= top and bottom < viewport.height(), (top, bottom))
+        top = page.updates_card.mapTo(viewport, page.updates_card.rect().topLeft()).y()
+        self.assertTrue(top < viewport.height() // 3 or bar.value() == bar.maximum(), top)
         v._instalar_version.assert_not_called()
 
     def test_the_button_in_settings_installs(self):

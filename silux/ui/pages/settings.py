@@ -975,7 +975,9 @@ class SettingsPage(ScrollPage):
         self.update_install_row.setVisible(text is not None)
 
     def show_updates(self) -> None:
-        """Scroll down to the updates group, its top at the page's top."""
+        """Scroll down to the updates group, its top at the page's top, or as
+        far as the page goes: near its end, the whole group in view lower
+        down (the scroll bar clamps the value)."""
         top = self.updates_card.mapTo(self.widget(), QPoint(0, 0)).y()
         self.verticalScrollBar().setValue(top - theme.METRICS.page_margin)
 
