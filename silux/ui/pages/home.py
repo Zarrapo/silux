@@ -253,16 +253,26 @@ class HomePage(ScrollPage):
         self.notices.add_widget(self.permission_notice)
         layout.addWidget(self.notices)
 
+        # Prototype A1 and A2: what moves, under the fixed card; each card
+        # with its chart and no piece's name in large type.
+        live = self._proto in ("a1", "a2")
         arriba = ResponsiveRow(min_item_width=300)
         self.cpu = self._tarjeta(arriba, _("home.card.cpu"), "nav.cpu")
         self.gpu = self._tarjeta(arriba, _("home.card.gpu"), "nav.graphics")
         layout.addWidget(arriba)
 
-        abajo = ResponsiveRow(min_item_width=300)
-        self.memoria = self._tarjeta(abajo, _("nav.memory"), "nav.memory", cuerpo="barra")
+        abajo = ResponsiveRow(min_item_width=240 if live else 300)
+        # A2: memory hardly moves, and its bar (programs, cache, free) says
+        # more than a flat line.
+        self.memoria = self._tarjeta(abajo, _("nav.memory"), "nav.memory",
+                                     cuerpo="grafica" if self._proto == "a1" else "barra")
         self.discos = self._tarjeta(abajo, _("nav.storage"), "nav.storage",
-                                    cuerpo="barra")
+                                    cuerpo="grafica" if live else "barra")
         layout.addWidget(abajo)
+        if self._proto == "a2":
+            # What moves most, the largest: the page is filled, not half empty.
+            for card in (self.cpu, self.gpu):
+                card.grafica.setMinimumHeight(theme.METRICS.chart_height * 5)
 
         # Con la ventana grande quedaba media página vacía debajo de las
         # cuatro. Tres más, de lo que se viene a mirar sin saber dónde está:
@@ -275,12 +285,18 @@ class HomePage(ScrollPage):
         # of the other cards' figures it took three lines.
         self.temperaturas.cifras.setObjectName("Subhead")
         self.temperaturas.cifras.setFont(self.temperaturas.detalle.font())
-        self.red = self._tarjeta(tercera, _("nav.network"), "nav.network")
+        self.red = self._tarjeta(abajo if live else tercera, _("nav.network"), "nav.network")
         self.placa = self._tarjeta(tercera, _("nav.board"), "nav.board", cuerpo=None)
         for card in (self.temperaturas, self.red, self.placa):
-            card.whole_headline = True
+            card.whole_headline = not live
         self.tercera = tercera
         layout.addWidget(tercera)
+        # The board is in the card above, and the CPU's and GPU's
+        # temperatures in their own cards: the third row goes.
+        tercera.setVisible(not live)
+        if self._proto == "a2":
+            for card in (self.discos, self.red):
+                card.grafica.setMinimumHeight(theme.METRICS.chart_height * 3)
 
         layout.addStretch(1)
         follow_charts(charts, {"home/cpu": self.cpu.grafica, "home/gpu": self.gpu.grafica,
@@ -297,8 +313,14 @@ class HomePage(ScrollPage):
         for chart, formatter in ((self.cpu.grafica, render.percent),
                                  (self.gpu.grafica, self._gpu_figure),
                                  (self.temperaturas.grafica, self._temperature_figure),
-                                 (self.red.grafica, self._rate_figure)):
-            chart.set_formatter(formatter, interval, peak_figure=False)
+                                 (self.red.grafica, self._rate_figure),
+                                 (self.memoria.grafica, render.percent),
+                                 (self.discos.grafica, self._disk_figure)):
+            if chart is not None:
+                chart.set_formatter(formatter, interval, peak_figure=False)
+
+    def _disk_figure(self, value: float) -> str:
+        return render.rate(value, False)
 
     def _gpu_figure(self, value: float) -> str:
         series = self.gpu.grafica.series
@@ -325,7 +347,7 @@ class HomePage(ScrollPage):
     def _cabecera(self) -> QWidget:
         # Prototype, not to merge: three fastfetch-like headers to choose from.
         self._proto = os.environ.get("SILUX_PROTO_INICIO", "")
-        if self._proto in ("a", "b", "c"):
+        if self._proto in ("a", "b", "c", "a1", "a2"):
             return self._proto_header()
         card = Card()
         self.title = QLabel(_("home.loading"))
@@ -364,7 +386,8 @@ class HomePage(ScrollPage):
         from ..brand import BrandLogo, LogoHeader
 
         card = Card()
-        option = self._proto
+        # A1 and A2 keep A's card, with the status line under its rows.
+        option = "a" if self._proto in ("a1", "a2") else self._proto
         self.title = QLabel(_("home.loading"))
         self.title.setObjectName("Headline")
         self.title.setWordWrap(True)
@@ -398,7 +421,16 @@ class HomePage(ScrollPage):
         self.brand.set_distribution(())
         header = LogoHeader(self.brand)
         header.column.setSpacing(card.body.spacing())
-        header.column.addWidget(self.title)
+        if self._proto in ("a1", "a2"):
+            # The button level with the name, at the right: under the card it
+            # floated on its own.
+            fila.removeWidget(self.share)
+            top = QHBoxLayout()
+            top.addWidget(self.title, 1)
+            top.addWidget(self.share, 0, Qt.AlignmentFlag.AlignTop)
+            header.column.addLayout(top)
+        else:
+            header.column.addWidget(self.title)
         if option == "a":
             grid = QGridLayout()
             grid.setHorizontalSpacing(theme.METRICS.card_pad_h)
@@ -418,6 +450,14 @@ class HomePage(ScrollPage):
                 self._proto_values[key] = value
             grid.setColumnStretch(1, 1)
             header.column.addLayout(grid)
+            self._proto_status = QLabel("")
+            self._proto_status.setWordWrap(True)
+            self._proto_status.setTextFormat(Qt.TextFormat.RichText)
+            status_font = self._proto_status.font()
+            status_font.setPointSizeF(theme.METRICS.base_pt * 1.1)
+            self._proto_status.setFont(status_font)
+            self._proto_status.hide()
+            header.column.addWidget(self._proto_status)
         else:
             pieces = ResponsiveRow(min_item_width=220)
             self._proto_details: dict[str, QLabel] = {}
@@ -446,7 +486,11 @@ class HomePage(ScrollPage):
                 self._proto_details[key] = detail
             header.column.addWidget(pieces)
         card.body.addWidget(header)
-        card.body.addLayout(fila)
+        if self._proto in ("a1", "a2"):
+            # The alarms' badges are the status line now.
+            self.badges.hide()
+        else:
+            card.body.addLayout(fila)
         return card
 
     def _proto_apply(self, snapshot: Snapshot) -> None:
@@ -479,13 +523,81 @@ class HomePage(ScrollPage):
             "nav.system": (sistema.distribution, system_line),
         }
         for key, (name, detail) in rows.items():
-            if self._proto == "a":
+            if self._proto in ("a", "a1", "a2"):
                 text = " · ".join(p for p in (name, detail) if p)
                 self._proto_values[key].setText(text or render.DASH)
             else:
                 self._proto_values[key].setText(name or render.DASH)
                 self._proto_details[key].setText(detail)
                 self._proto_details[key].setVisible(bool(detail))
+        if self._proto in ("a1", "a2"):
+            self._proto_status_line(snapshot)
+
+    def _proto_status_line(self, snapshot: Snapshot) -> None:
+        """At a glance whether all is well, from what was read: the sensors
+        against their limits, the failed services, a GPU slowing down. What
+        couldn't be asked is left out, never called fine."""
+        checked, issues = [], []
+        levels = [s.alarm_level for s in snapshot.sensors if s.alarm_level != thermal.OK]
+        if snapshot.sensors:
+            if levels:
+                critical = levels.count(thermal.CRITICAL)
+                issues.append(_("home.alarm.crit.one" if critical == 1 else "home.alarm.crit.many")
+                              .format(n=critical) if critical else
+                              _("home.alarm.high.one" if len(levels) == 1
+                                else "home.alarm.high.many").format(n=len(levels)))
+            else:
+                checked.append(_("home.status.temps.ok"))
+        failed = snapshot.system.failed_units
+        if failed is not None:
+            if failed:
+                issues.append(_("home.status.units.failed.one" if len(failed) == 1
+                                else "home.status.units.failed.many").format(n=len(failed)))
+            else:
+                checked.append(_("home.status.units.ok"))
+        if any(g.throttled for g in snapshot.gpus):
+            issues.append(_("home.status.gpu.throttled"))
+        if issues:
+            text = (f'<span style="color:{self._p.warn}">⚠ '
+                    + html.escape(" · ".join(issues)) + "</span>")
+        elif checked:
+            text = (f'<span style="color:{self._p.ok}">✓ {html.escape(_("home.status.ok"))}</span>'
+                    f'<span style="color:{self._p.muted}">: '
+                    + html.escape(" · ".join(checked)) + "</span>")
+        else:
+            text = ""
+        self._proto_status.setText(text)
+        self._proto_status.setVisible(bool(text))
+
+    def _proto_live(self, snapshot: Snapshot) -> None:
+        """A1 and A2: each card says what moves in large type; the piece's
+        name is in the card above."""
+        for card in (self.cpu, self.gpu):
+            if card.cifras.text():
+                card.nombre.setText(card.cifras.text())
+            card.detalle.hide()
+            card.cifras.hide()
+        # Memory: its use, in large type already; how full, under it.
+        # Network: the traffic in large type, the interface and its address
+        # under it; the card's model is in Red.
+        red_name = self.red.nombre.text()
+        if self.red.cifras.text():
+            self.red.nombre.setText(self.red.cifras.text())
+            self.red.detalle.setText(red_name)
+            self.red.detalle.show()
+        self.red.cifras.hide()
+        # Disks: what they read and write now, and the room left under it.
+        rates = [d.io for d in snapshot.disks]
+        read = sum(io.read_rate_bps or 0.0 for io in rates)
+        write = sum(io.write_rate_bps or 0.0 for io in rates)
+        if any(io.total_rate_bps is not None for io in rates):
+            room = " · ".join(t for t in (self.discos.cifras.text(), self.discos.nombre.text()) if t)
+            self.discos.nombre.setText("   ".join((
+                _("home.disk.read").format(rate=render.rate(read, False)),
+                _("home.disk.write").format(rate=render.rate(write, False)))))
+            self.discos.detalle.setText(room)
+            self.discos.detalle.show()
+            self.discos.cifras.hide()
 
     # -- actualización ------------------------------------------------------
 
@@ -527,6 +639,18 @@ class HomePage(ScrollPage):
             self.red.grafica.add(Series(f"net:{series_name(main)}/total", "B/s",
                                         2 * link if link else None),
                                  main.traffic.total_rate_bps, at=at)
+        # Prototype A1 and A2: memory in use and what the disks move.
+        if self.memoria.grafica is not None:
+            memory = snapshot.system.memory
+            if memory.total_bytes and memory.used_bytes is not None:
+                self.memoria.grafica.add(Series("mem/used", "%"),
+                                         memory.used_bytes / memory.total_bytes * 100,
+                                         (0.0, 100.0), at)
+        if self.discos.grafica is not None:
+            rates = [d.io.total_rate_bps for d in snapshot.disks]
+            if any(r is not None for r in rates):
+                self.discos.grafica.add(Series("disk/total", "B/s"),
+                                        sum(r or 0.0 for r in rates), at=at)
 
     def apply(self, snapshot: Snapshot) -> None:
         self.record(snapshot)
@@ -538,11 +662,13 @@ class HomePage(ScrollPage):
         self._temperaturas(snapshot)
         self._red(snapshot)
         self._placa(snapshot)
+        if self._proto in ("a1", "a2"):
+            self._proto_live(snapshot)
         # Their headlines decide whether three columns fit.
         self.tercera.recheck()
 
     def _cabecera_con(self, snapshot: Snapshot) -> None:
-        if self._proto in ("a", "b", "c"):
+        if self._proto in ("a", "b", "c", "a1", "a2"):
             self._proto_apply(snapshot)
             return
         sistema = snapshot.system
@@ -750,8 +876,9 @@ class HomePage(ScrollPage):
             detalle, "")
         # Los mismos tramos y colores que la página de Memoria: aquí la caché
         # iba con el color del fondo de la barra y no se veía dónde acababa.
-        self.memoria.barra.set_segments(memory_segments(memoria),
-                                        total=memoria.total_bytes, formatter=render.size)
+        if self.memoria.barra is not None:
+            self.memoria.barra.set_segments(memory_segments(memoria),
+                                            total=memoria.total_bytes, formatter=render.size)
 
     def _almacenamiento(self, snapshot: Snapshot) -> None:
         discos = snapshot.disks
@@ -789,8 +916,9 @@ class HomePage(ScrollPage):
         if sin_montar:
             segmentos.append(render.Segment("unmounted", _("home.bar.unmounted"), sin_montar,
                                             "muted"))
-        self.discos.barra.set_segments(segmentos, total=total, formatter=render.decimal_size,
-                                       hover=render.size)
+        if self.discos.barra is not None:
+            self.discos.barra.set_segments(segmentos, total=total,
+                                           formatter=render.decimal_size, hover=render.size)
 
 
     def _temperaturas(self, snapshot: Snapshot) -> None:
