@@ -12,13 +12,14 @@ de índice: se mira, se elige y se entra.
 from __future__ import annotations
 
 import html
+import os
 from typing import Optional, Sequence
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFontMetrics
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtGui import QFont, QFontMetrics
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from ... import render, thermal
+from ... import privacidad, render, thermal
 from ...charts import ChartHistory, Series
 from ...i18n import _
 from ...model import CHIPSET_CHIPS, DeviceKind, Need, Sensor, SensorKind, Snapshot
@@ -322,6 +323,10 @@ class HomePage(ScrollPage):
         return tarjeta
 
     def _cabecera(self) -> QWidget:
+        # Prototype, not to merge: three fastfetch-like headers to choose from.
+        self._proto = os.environ.get("SILUX_PROTO_INICIO", "")
+        if self._proto in ("a", "b", "c"):
+            return self._proto_header()
         card = Card()
         self.title = QLabel(_("home.loading"))
         self.title.setObjectName("Headline")
@@ -350,6 +355,137 @@ class HomePage(ScrollPage):
         card.body.addWidget(self.subtitle)
         card.body.addLayout(fila)
         return card
+
+    def _proto_header(self) -> QWidget:
+        """A: a fastfetch card, the distribution's logo big beside the
+        machine's name and four rows. B: the page's usual header with the
+        distribution's logo, and the four pieces in large type under it.
+        C: the «Copiar imagen del equipo» picture itself, as the header."""
+        from ..brand import BrandLogo, LogoHeader
+
+        card = Card()
+        option = self._proto
+        self.title = QLabel(_("home.loading"))
+        self.title.setObjectName("Headline")
+        self.title.setWordWrap(True)
+        self.subtitle = QLabel("")
+        self.subtitle.setObjectName("Subhead")
+        self.subtitle.setWordWrap(True)
+        self.badges = ChipRow(as_text=True)
+        self.share = Button(_("share.button.copy"))
+        self.share.setToolTip(_("share.tip"))
+        self.share.clicked.connect(self.share_copy_requested)
+        fila = QHBoxLayout()
+        fila.setSpacing(max(6, theme.METRICS.card_gap))
+        fila.addWidget(self.badges, 1)
+        fila.addWidget(self.share, 0, Qt.AlignmentFlag.AlignTop)
+        self._proto_values: dict[str, QLabel] = {}
+        keys = ("home.card.cpu", "home.card.gpu", "nav.memory", "nav.system")
+
+        if option == "c":
+            self._proto_picture = QLabel()
+            self._proto_picture.setAlignment(Qt.AlignmentFlag.AlignLeft)
+            self.title.hide()
+            card.body.addWidget(self.title)
+            card.body.addWidget(self._proto_picture)
+            card.body.addLayout(fila)
+            return card
+
+        self.brand = BrandLogo("nav.system", self._p)
+        if option == "a":
+            side = int(theme.METRICS.base_pt * 10)
+            self.brand.setFixedSize(side, side)
+        self.brand.set_distribution(())
+        header = LogoHeader(self.brand)
+        header.column.setSpacing(card.body.spacing())
+        header.column.addWidget(self.title)
+        if option == "a":
+            grid = QGridLayout()
+            grid.setHorizontalSpacing(theme.METRICS.card_pad_h)
+            grid.setVerticalSpacing(max(4, theme.METRICS.card_gap // 2))
+            for row, key in enumerate(keys):
+                name = QLabel(_(key))
+                name.setObjectName("Muted")
+                # No object name: a style sheet's size would win over the font.
+                value = QLabel("")
+                value.setWordWrap(True)
+                font = value.font()
+                font.setPointSizeF(theme.METRICS.base_pt * 1.3)
+                value.setFont(font)
+                name.setFont(font)
+                grid.addWidget(name, row, 0, Qt.AlignmentFlag.AlignTop)
+                grid.addWidget(value, row, 1, Qt.AlignmentFlag.AlignTop)
+                self._proto_values[key] = value
+            grid.setColumnStretch(1, 1)
+            header.column.addLayout(grid)
+        else:
+            pieces = ResponsiveRow(min_item_width=220)
+            self._proto_details: dict[str, QLabel] = {}
+            for key in keys:
+                block = QWidget()
+                column = QVBoxLayout(block)
+                column.setContentsMargins(0, 0, 0, 0)
+                column.setSpacing(2)
+                column.setAlignment(Qt.AlignmentFlag.AlignTop)
+                name = QLabel(_(key))
+                name.setObjectName("Muted")
+                value = QLabel("")
+                value.setWordWrap(True)
+                font = value.font()
+                font.setPointSizeF(theme.METRICS.base_pt * 1.55)
+                font.setWeight(QFont.Weight.DemiBold)
+                value.setFont(font)
+                detail = QLabel("")
+                detail.setObjectName("Subhead")
+                detail.setWordWrap(True)
+                column.addWidget(name)
+                column.addWidget(value)
+                column.addWidget(detail)
+                pieces.add(block)
+                self._proto_values[key] = value
+                self._proto_details[key] = detail
+            header.column.addWidget(pieces)
+        card.body.addWidget(header)
+        card.body.addLayout(fila)
+        return card
+
+    def _proto_apply(self, snapshot: Snapshot) -> None:
+        sistema = snapshot.system
+        equipo = snapshot.board.display_name if snapshot.board else None
+        # The machine's name, but not the example one --anonymous puts.
+        host = sistema.hostname if sistema.hostname != privacidad.HOST_NAME else None
+        self.title.setText(host or equipo or _("home.thispc"))
+        if self._proto == "c":
+            if self._proto_picture.pixmap().isNull():
+                from .. import tarjeta
+                self._proto_picture.setPixmap(tarjeta.dibujar(snapshot, self._p))
+            return
+        self.brand.set_distribution(sistema.logo_files)
+        self.subtitle.setText(" · ".join(p for p in (equipo if host else None,
+                                                     sistema.distribution) if p))
+        cpu = snapshot.cpu
+        cpu_name = render.cpu_short_name(cpu.types[0].brand) if cpu.types else None
+        cpu_detail = " · ".join((render.cores_by_type(cpu), render.threads(cpu.total_threads))
+                                ) if cpu.types else ""
+        gpu_name = " · ".join(render.gpu_name(g) for g in snapshot.gpus) or None
+        memory = sistema.memory
+        memory_size = render.size(memory.total_bytes) if memory.total_bytes else None
+        memory_type = _tipo_de_memoria(snapshot) or ""
+        system_line = render.system_header_line(sistema)
+        rows = {
+            "home.card.cpu": (cpu_name, cpu_detail),
+            "home.card.gpu": (gpu_name, ""),
+            "nav.memory": (memory_size, memory_type),
+            "nav.system": (sistema.distribution, system_line),
+        }
+        for key, (name, detail) in rows.items():
+            if self._proto == "a":
+                text = " · ".join(p for p in (name, detail) if p)
+                self._proto_values[key].setText(text or render.DASH)
+            else:
+                self._proto_values[key].setText(name or render.DASH)
+                self._proto_details[key].setText(detail)
+                self._proto_details[key].setVisible(bool(detail))
 
     # -- actualización ------------------------------------------------------
 
@@ -406,6 +542,9 @@ class HomePage(ScrollPage):
         self.tercera.recheck()
 
     def _cabecera_con(self, snapshot: Snapshot) -> None:
+        if self._proto in ("a", "b", "c"):
+            self._proto_apply(snapshot)
+            return
         sistema = snapshot.system
         equipo = snapshot.board.display_name if snapshot.board else None
         self.title.setText(equipo or sistema.hostname or _("home.thispc"))
