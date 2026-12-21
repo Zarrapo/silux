@@ -534,7 +534,10 @@ class CpuPage(ScrollPage):
         # cuatro sumaban más de 300 px y el contenido se recortaba en silencio.
         self.badges = ChipRow(as_text=True)
 
-        card.body.addWidget(self.title)
+        # Prototype (logos): the maker's mark beside the name.
+        from ..brand import BrandMark, beside
+        self.brand = BrandMark("nav.cpu", self._p)
+        card.body.addWidget(beside(self.brand, self.title))
         card.body.addWidget(self.subtitle)
         card.body.addWidget(self.badges)
         # What permissions would bring, a line of the header, as on Memory.
@@ -578,6 +581,7 @@ class CpuPage(ScrollPage):
         # líneas para hablar de la gráfica en la página del procesador. La
         # cadena entera sigue estando en «Especificación», que es el dato tal
         # y como lo dice el silicio.
+        self.brand.set_vendor(primary.vendor)
         self.title.setText(render.cpu_short_name(primary.brand)
                            if primary.brand else _("cpu.unknown"))
         self.subtitle.setText(

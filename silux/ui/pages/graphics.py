@@ -629,7 +629,10 @@ class GpuSection(QWidget):
         self.subtitle.setWordWrap(True)
         self.badges = ChipRow(as_text=True)
 
-        card.body.addWidget(self.title)
+        # Prototype (logos): the maker's mark beside the name.
+        from ..brand import BrandMark, beside
+        self.brand = BrandMark("nav.graphics", self._p)
+        card.body.addWidget(beside(self.brand, self.title))
         card.body.addWidget(self.subtitle)
         card.body.addWidget(self.badges)
         self.recorte = QLabel()
@@ -772,6 +775,7 @@ class GpuSection(QWidget):
         self._apis_no_answer = apis_no_answer
         self._usb_outputs = usb_outputs
         d = render.DASH
+        self.brand.set_vendor(gpu.vendor)
         self.title.setText(render.gpu_name(gpu))
         # Va arriba, debajo del nombre: es lo que explica por qué las cifras de
         # al lado no llegan a donde deberían, y escondido en una fila de la
