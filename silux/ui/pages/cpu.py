@@ -26,6 +26,7 @@ from ...i18n import _
 from ...model import CpuType, Need, Snapshot
 from ...settings import Preferences
 from .. import theme
+from ..brand import BrandLogo, beside
 from ..theme import Palette, ui_font
 from ..widgets import (
     Card,
@@ -578,9 +579,15 @@ class CpuPage(ScrollPage):
         # cuatro sumaban más de 300 px y el contenido se recortaba en silencio.
         self.badges = ChipRow(as_text=True)
 
-        card.body.addWidget(self.title)
-        card.body.addWidget(self.subtitle)
-        card.body.addWidget(self.badges)
+        # The name block, and the maker's logo at its right (logos, phase 1).
+        name_block = QWidget()
+        block = QVBoxLayout(name_block)
+        block.setContentsMargins(0, 0, 0, 0)
+        block.setSpacing(card.body.spacing())
+        for widget in (self.title, self.subtitle, self.badges):
+            block.addWidget(widget)
+        self.brand = BrandLogo("nav.cpu", self._p)
+        card.body.addWidget(beside(name_block, self.brand))
         # What permissions would bring, a line of the header, as on Memory.
         self._permission_host = QVBoxLayout()
         self._permission_host.setContentsMargins(0, 0, 0, 0)
@@ -625,6 +632,7 @@ class CpuPage(ScrollPage):
         # y como lo dice el silicio.
         self.title.setText(render.cpu_short_name(primary.brand)
                            if primary.brand else _("cpu.unknown"))
+        self.brand.set_vendor(primary.vendor)
         self.subtitle.setText(
             _("cpu.subtitle").format(
                 nucleos=render.cores_by_type(cpu), hilos=render.threads(cpu.total_threads),
