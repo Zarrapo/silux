@@ -94,7 +94,13 @@ class TestLaVentana(unittest.TestCase):
         self.assertIn("9999.12.31", v.update_button.toolTip())
         v.set_nav_folded(False)
         v._pintar_version_nueva()
-        self.assertIn("9999.12.31", v.update_button.text())
+        # Open, two words on one line; the version on hover (the author's
+        # decision: «Actualizar a 9999.12.31» took two lines).
+        self.assertEqual(v.update_button.text(), _("updates.button.short"))
+        self.assertIn("9999.12.31", v.update_button.toolTip())
+        self.assertLessEqual(
+            v.update_button.fontMetrics().horizontalAdvance(v.update_button.text()),
+            v.update_button.contentsRect().width())
 
     def test_the_sidebar_notice_leads_to_the_updates_in_settings(self):
         v = self.ventana()
@@ -111,10 +117,20 @@ class TestLaVentana(unittest.TestCase):
         self.assertIs(v.stack.currentWidget(), page)
         self.assertTrue(page.update_install_row.isVisibleTo(page))
         self.assertIn("9999.12.31", page.update_install.text())
-        # Scrolled down to the group, its top in view.
-        top = page.updates_card.mapTo(page.viewport(), page.updates_card.rect().topLeft()).y()
-        self.assertGreater(page.verticalScrollBar().value(), 0)
-        self.assertTrue(0 <= top < page.viewport().height() // 3, top)
+        # Scrolled down to the group: the whole of it in view, its install
+        # button too. Its top reaches the page's top only if enough follows
+        # it; near the end of Settings (with «About Silux» out of it, only
+        # «Restablecer» is below), the page ends and the group sits lower.
+        bar = page.verticalScrollBar()
+        self.assertGreater(bar.value(), 0)
+        viewport = page.viewport()
+        for widget in (page.updates_card, page.update_install):
+            with self.subTest(widget=widget.objectName() or type(widget).__name__):
+                top = widget.mapTo(viewport, widget.rect().topLeft()).y()
+                bottom = widget.mapTo(viewport, widget.rect().bottomLeft()).y()
+                self.assertTrue(0 <= top and bottom < viewport.height(), (top, bottom))
+        top = page.updates_card.mapTo(viewport, page.updates_card.rect().topLeft()).y()
+        self.assertTrue(top < viewport.height() // 3 or bar.value() == bar.maximum(), top)
         v._instalar_version.assert_not_called()
 
     def test_the_button_in_settings_installs(self):
@@ -133,7 +149,7 @@ class TestLaVentana(unittest.TestCase):
         self.esperar(v)
         self.assertFalse(v.update_button.isHidden())
         # As the window writes every version: «9999.12.31», «0.4-prueba3».
-        self.assertIn("9999.12.31", v.update_button.text())
+        self.assertIn("9999.12.31", v.update_button.toolTip())
         self.assertIn("9999.12.31", v.settings_page.update_status.text())
 
     def test_sin_version_nueva_lo_dice_y_no_hay_aviso(self):
