@@ -22,7 +22,7 @@ versions in Spanish.
 
 ### 🐛 Fixed
 
-- Privacy, on a Raspberry Pi: the board's serial number no longer goes into the report or the dump, and neither does the Ethernet address its firmware puts on the kernel's command line, which on a Pi 3 holds part of that number. On any machine, the command line also hides a serial number or a physical address it carries
+- Privacy, on a Raspberry Pi or another ARM board: the board's serial number no longer goes into the report, and neither does the Ethernet MAC address the Pi's firmware puts on the kernel's command line, which on a Pi 3 or older holds part of that number. On any machine, serial numbers and MAC addresses on the kernel's command line are now hidden too
 - Settings: changing a setting no longer undoes what is saved on its own: the folded sidebar, what you open, close or pin in Sensors, the drive chosen in Storage, the choices made in the welcome, and the version last opened, which brought "What's new" and the report request back. "Reset" also puts the sampling interval back to its default, resets the sidebar, the drive picked and the Sensors view at once, and no longer shows the welcome, "What's new" or the report request again
 - Permission notices: "Do not show again" hides only Home's. Each page keeps its line and its button to read with permissions, and Settings can bring Home's back
 - Memory: with the permission notices put away ("Do not show again"), the page was left with no way to give them. Now the button sits on the line that says they're missing, and on Motherboard, on the line about the slot names
