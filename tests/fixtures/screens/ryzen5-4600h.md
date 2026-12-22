@@ -283,9 +283,9 @@ Sin medir todavía.
 
 HP · 4 GiB · PCIe 3.0 × 8
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 3 %
 - Frecuencia: 660 MHz (memoria 810 MHz)
@@ -313,7 +313,7 @@ HP · 4 GiB · PCIe 3.0 × 8
 - Motores de sombreado: — (NVML no cuenta ROPs ni motores de sombreado: el recuento de NVIDIA son los núcleos CUDA.)
 - Cálculo FP32: 3.2 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 1.78 GHz.
+Calculado con el turbo que declara NVIDIA, no leído: rendimiento FP32. Ese reloj es de 1.78 GHz.
 
 ##### Identificadores
 
@@ -408,7 +408,7 @@ Integrada en el Ryzen 5 4600H · 6 unidades de cómputo · usa la RAM del sistem
 - Relleno de píxeles: 12.0 Gpíxeles/s
 - Relleno de texturas: 36.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.50 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 1.50 GHz.
 
 ##### Identificadores
 
@@ -891,7 +891,7 @@ Sensores: 57 en 8 dispositivos
 
 - `cpu.clocks.base_hz` (requiere permisos de administrador): El reloj base lo dice el propio procesador, y leerlo pide permisos.
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `gpus.1.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.2) que Silux aún no lee.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

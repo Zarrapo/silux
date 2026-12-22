@@ -265,9 +265,9 @@ Sin medir todavía.
 
 Integrada en el RYZEN AI MAX+ 395 · 40 unidades de cómputo · usa la RAM del sistema
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 0 % (vídeo 0 %)
 - Frecuencia: 633 MHz
@@ -297,7 +297,7 @@ Integrada en el RYZEN AI MAX+ 395 · 40 unidades de cómputo · usa la RAM del s
 - Relleno de píxeles: 185.6 Gpíxeles/s
 - Relleno de texturas: 464.0 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.90 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 2.90 GHz.
 
 ##### Identificadores
 
@@ -919,7 +919,7 @@ Sensores: 117 en 13 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Hay un chip SPD registrado, pero ningún driver lo ha leído.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.

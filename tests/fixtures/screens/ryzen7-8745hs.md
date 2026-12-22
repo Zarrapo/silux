@@ -283,9 +283,9 @@ Sin medir todavía.
 
 Integrada en el Ryzen 7 8745HS · 12 unidades de cómputo · usa la RAM del sistema
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 0 % (vídeo 0 %)
 - Frecuencia: 800 MHz (memoria 2800 MHz)
@@ -313,7 +313,7 @@ Integrada en el Ryzen 7 8745HS · 12 unidades de cómputo · usa la RAM del sist
 - Relleno de píxeles: 83.2 Gpíxeles/s
 - Relleno de texturas: 124.8 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 2.60 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 2.60 GHz.
 
 ##### Identificadores
 
@@ -762,7 +762,7 @@ Sensores: 58 en 6 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

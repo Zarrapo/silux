@@ -241,7 +241,7 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
@@ -249,13 +249,6 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 - Frecuencia: 100 MHz (0.0 % en reposo)
 - Temperatura del paquete: 41.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
-
-#### Ahora mismo
-
-- Render / 3D: (necesita permisos)
-- Vídeo (codificar y decodificar): (necesita permisos)
-- Mejora de vídeo: (necesita permisos)
-- Copia: (necesita permisos)
 
 #### Tarjeta
 
@@ -269,7 +262,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 125 GFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 650 MHz.
+Calculado con el reloj máximo, no leído: rendimiento FP32. Ese reloj es de 650 MHz.
 
 ##### Identificadores
 

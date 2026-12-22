@@ -325,9 +325,9 @@ Sin medir todavía.
 
 PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 2 % (vídeo 0 %)
 - Frecuencia: 48 MHz (memoria 912 MHz)
@@ -360,7 +360,7 @@ PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 - Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 - Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Se calculan, no se leen: unidades de sombreado y unidades de texturas.
+Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -459,7 +459,7 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
@@ -467,14 +467,6 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 - Frecuencia: 0 MHz (en reposo)
 - Temperatura del paquete: 38.0 °C (la de la CPU)
 - Consumo: (necesita permisos)
-
-#### Ahora mismo
-
-- Render / 3D: (necesita permisos)
-- Cómputo: (necesita permisos)
-- Vídeo (codificar y decodificar): (necesita permisos)
-- Mejora de vídeo: (necesita permisos)
-- Copia: (necesita permisos)
 
 #### Tarjeta
 
@@ -488,7 +480,7 @@ i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidad
 - ROPs (unidades de salida de render): — (i915 no cuenta ROPs ni motores de sombreado: el recuento de Intel son las unidades de ejecución.)
 - Cálculo FP32: 1.9 TFLOPS
 
-Se calculan, no se leen: cálculo FP32, con el reloj de 1.90 GHz.
+Calculado con el reloj máximo, no leído: rendimiento FP32. Ese reloj es de 1.90 GHz.
 
 ##### Identificadores
 
@@ -1012,7 +1004,7 @@ Sensores: 87 en 7 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (27-0051: ENXIO; 27-0053: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.

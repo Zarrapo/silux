@@ -235,9 +235,9 @@ Sin medir todavía.
 
 PowerColor · 8 GiB GDDR6 · PCIe 3.0 × 8 · principal
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
+#### Por qué faltan algunos datos
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 0 %
 - Frecuencia: 0 MHz (en reposo · memoria 200 MHz)
@@ -269,7 +269,7 @@ Esta gráfica no publica cuánto se usa su motor de vídeo.
 - Relleno de píxeles: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 - Relleno de texturas: — (Los TFLOPS y las tasas de relleno no se calculan: el driver no publica el turbo con el que los da AMD, y su escalón más alto no es ese turbo.)
 
-Se calculan, no se leen: unidades de sombreado y unidades de texturas.
+Calculado, no leído: unidades de sombreado y unidades de texturas.
 
 ##### Identificadores
 
@@ -391,7 +391,7 @@ Integrada en el Ryzen 5 5600G · 7 unidades de cómputo · usa la RAM del sistem
 - Relleno de píxeles: 15.2 Gpíxeles/s
 - Relleno de texturas: 53.2 Gtexels/s
 
-Se calculan, no se leen: unidades de sombreado, unidades de texturas, cálculo FP32, relleno de píxeles y relleno de texturas, con el reloj de 1.90 GHz.
+Calculado, no leído: unidades de sombreado y unidades de texturas; con el reloj máximo: rendimiento FP32, relleno de píxeles y relleno de texturas. Ese reloj es de 1.90 GHz.
 
 ##### Identificadores
 
@@ -867,7 +867,7 @@ Sensores: 66 en 6 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): El driver i2c_piix4 está cargado, pero no se ha quedado con el bus de los chips SPD.
 - `gpus.0.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.2) que Silux aún no lee.

@@ -94,15 +94,19 @@ ONLY_SOME = frozenset({"gpu.field.isa", "gpu.field.l2", "gpu.field.mall", "gpu.f
 # AMD's count, not every card's.
 DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 
-# A card's notes that only say what its driver doesn't give: folded in a
-# grey line under the header, not a notice (the author's decision).
-FOLDED_NOTES = frozenset({"prov.drm.nouveau"})
+# The notes that only say what a card's driver doesn't give, or a library
+# nobody expects on this machine (no OpenCL driver, VA-API on NVIDIA's):
+# folded in a grey line under the header, not a notice (the author's
+# decision).
+FOLDED_NOTES = frozenset({"prov.drm.nouveau", "prov.apis.noopencl", "prov.apis.novaapi",
+                          "prov.apis.novulkan", "deps.graphics.loader"})
 
 
 def is_folded(note) -> bool:
-    """Whether a card's note goes to its grey line: nouveau's, and what is
-    said of its temperature that asks for nothing (no sensor of its own; the
-    processor's shown instead): they ask for nothing (docs/convenciones.md)."""
+    """Whether a note goes to the card's grey line: nouveau's, a library
+    nobody expects here, and what is said of its temperature that asks for
+    nothing (no sensor of its own; the processor's shown instead): they ask
+    for nothing (docs/convenciones.md)."""
     return note.key in FOLDED_NOTES or (
         note.path.endswith(".temp_c") and render.is_informative(note))
 
@@ -589,6 +593,8 @@ class GpuSection(QWidget):
         self._unread_host.setContentsMargins(side, 0, side, 0)
         layout.addLayout(self._unread_host)
         self._folded_notes: tuple = ()
+        # The page's, about no card in particular: the graphics libraries'.
+        self._folded_libraries: tuple = ()
         self._now_gap = ""
         self._temp_gap = ""
         self._unread_signature: tuple = ()
@@ -599,7 +605,6 @@ class GpuSection(QWidget):
         self.now = LevelList(self._p)
         for name in NOW_FIELDS:
             self.now.add(_(name))
-        self.now.locked_clicked.connect(self.elevation_requested)
         self.now_card.body.addWidget(self.now)
         self.now_pie = self._pie(self.now_card)
         # El tope con que se reservó el ancho de cada cifra (`_reservar`).
@@ -851,8 +856,9 @@ class GpuSection(QWidget):
         its name. What only says what the driver doesn't give goes to the
         folded grey line (`is_folded`)."""
         self._folded_notes = tuple(n for n in notes if is_folded(n))
+        self._folded_libraries = tuple(n for n in page_notes if is_folded(n))
         self._apply_unread()
-        notes = [n for n in notes if not is_folded(n)] + list(page_notes)
+        notes = [n for n in (*notes, *page_notes) if not is_folded(n)]
         signature = tuple((n.path, n.need, n.title, n.message, n.hint, n.helper_outdated)
                           for n in notes)
         if signature == self._notice_signature:
@@ -1119,8 +1125,9 @@ class GpuSection(QWidget):
         # second, and a scrolled page jumped.
         hidden = {name: set(keys) for name, keys in absent.items()}
         hidden["clocks"] |= self._relojes_de_mas(gpu)
-        # The video engine's use is already a bar of «Ahora mismo» (or its
-        # padlock): here again, the same datum showed twice.
+        # The video engine's use is already a bar of «Ahora mismo» (or a
+        # padlock of the engines' table): here again, the same datum showed
+        # twice.
         if any(key == "engine.video" for key, _v in render.engine_levels(gpu)):
             hidden["sensors"].add("gpu.sensor.videouse")
         # Without AER (an integrated GPU, a kernel without it) there's no count.
@@ -1596,9 +1603,9 @@ class GpuSection(QWidget):
             self.tile_power.setToolTip(render.gpu_power_tip(gpu))
 
     def _apply_now(self, gpu: Gpu) -> None:
-        """Las tres barras de «Ahora mismo». La que no tiene dato no sale, y
-        sin ninguna se va la tarjeta: una integrada sin VRAM propia, sin
-        permisos, no tiene nada que poner aquí."""
+        """The bars of «Ahora mismo». One without a figure doesn't show, and
+        without any the card goes: an integrated GPU with no VRAM of its own
+        and no permissions has nothing to put here."""
         de = _("gpu.now.of")
         memoria = gpu.memory
         self._reservar(_("gpu.now.vram"), memoria.total_bytes, render.size)
@@ -1645,9 +1652,7 @@ class GpuSection(QWidget):
         self.now_pie.setText(foot if keep else "")
         self.now_pie.setVisible(bool(foot) and keep)
         self.now_card.setVisible(keep)
-        # Under the line's title, «Esta gráfica no publica…» said it twice.
-        self._now_gap = ("" if keep or not gaps else _("gpu.now.gap.line").format(
-            engines=render.enumeration(gaps, "list.and")))
+        self._now_gap = "" if keep else foot
         # A driver that doesn't publish the card's temperature (radeon
         # without hwmon): its tile and row go, and this says why.
         self._temp_gap = (_("gpu.unread.temp").format(driver=gpu.driver)
@@ -1655,15 +1660,22 @@ class GpuSection(QWidget):
         self._apply_unread()
 
     def _apply_unread(self) -> None:
-        """The folded grey line: what this card's driver doesn't give
+        """The folded grey line, why some data is missing. Its heading speaks
+        of neither the card nor its driver, as a library that isn't installed
+        is neither's fault. Under it, what this card's driver doesn't give
         (`FOLDED_NOTES`), the temperature it doesn't publish unless one of
-        those says it (nouveau's), and what «Ahora mismo» would have said had
-        it any bar. Rebuilt only when what it says changes."""
-        whys = [" ".join(p for p in (n.message, n.hint) if p) for n in self._folded_notes]
+        those says it (nouveau's), what «Ahora mismo» would have said had it
+        any bar, and the libraries nobody expects here. Rebuilt only when
+        what it says changes."""
+        def told(notes) -> list[str]:
+            return [" ".join(p for p in (n.message, n.hint) if p) for n in notes]
+
+        whys = told(self._folded_notes)
         if self._temp_gap and not self._folded_notes:
             whys.append(self._temp_gap)
         if self._now_gap:
             whys.append(self._now_gap)
+        whys += told(self._folded_libraries)
         signature = tuple(whys)
         if signature == self._unread_signature:
             return
@@ -1699,25 +1711,20 @@ class GpuSection(QWidget):
                                   for t in render.possible_texts(formato, tope)])
 
     def _apply_engine_bars(self, gpu: Gpu) -> None:
-        """Una barra por motor, debajo de las de memoria, consumo y bus.
+        """One bar per engine, under the memory's, the power's and the bus's.
 
-        Solo los que esta gráfica deja medir (`render.engine_levels`); lo que
-        tiene y guarda un permiso sale con candado, y con permisos se mueve
-        con cada muestreo. Lo que su driver no publica se nombra al pie.
+        Only those with a figure. What a permission holds has no bar here:
+        the header's line already says what permissions bring, with its
+        button, and the engines' table keeps each one's padlock. What the
+        driver doesn't publish is named at the foot.
         """
-        candado = getattr(self, "_candado", None)
         presentes = set()
         for clave, valor in render.engine_levels(gpu):
             nombre = _(BARRAS_DE_MOTOR[clave])
             presentes.add(nombre)
             if not self.now.has(nombre):
                 self.now.add(nombre)
-            if valor is not None:
-                self.now.set(nombre, valor / 100)
-            elif candado is not None:
-                self.now.set_locked(nombre, self._p.info, render.lock_tooltip(candado))
-            else:
-                self.now.set(nombre, None)
+            self.now.set(nombre, None if valor is None else valor / 100)
         for nombre in getattr(self, "_barras_de_motor", set()) - presentes:
             self.now.set(nombre, None)
         self._barras_de_motor = presentes

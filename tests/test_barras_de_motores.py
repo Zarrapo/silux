@@ -4,8 +4,8 @@ Lo que da cada driver está en docs/motores-de-graficas.md:
 
 - Intel (el volcado del i5-10400, UHD 630, i915, sin permisos): los motores
   salen de `engine/` en el nodo DRM, que no pide nada, y su uso del PMU del
-  kernel, que sí. Sin permisos, cada barra con su candado; con permisos, su
-  cifra.
+  kernel, que sí. Sin permisos no hay barra (lo dice la línea de la cabecera,
+  y la tabla de motores lleva sus candados); con permisos, su cifra.
 - AMD (el del 5800X3D, RX 9070 XT): «Render / 3D» y una sola de video,
   porque codificar y decodificar van por el mismo motor y con una cifra.
 - NVIDIA: render, decodificar y codificar, que NVML mide aparte.
@@ -21,7 +21,7 @@ from unittest import mock
 from silux import nvml, render
 from silux.i18n import _
 from tests import qt
-from tests.test_equipos import EQUIPOS, foto
+from tests.test_equipos import EQUIPOS, foto, shared_snapshot
 from tests.test_nvidia import UNA_4070, recolectar
 
 
@@ -50,13 +50,48 @@ class _Pagina:
 
 
 class TestIntel(_Pagina, unittest.TestCase):
-    def test_sin_permisos_cada_motor_con_su_candado(self):
-        seccion = self.seccion(self.fotos["i5-10400"])
-        self.assertTrue(seccion.now_card.isVisible())
-        for clave in ("engine.render", "engine.video", "engine.videoenhance", "engine.copy"):
-            with self.subTest(clave):
-                self.assertTrue(seccion.now.is_locked(nombre(clave)))
-        self.assertFalse(seccion.now_pie.isVisible(), "con candado no es que falte")
+    def test_without_permissions_no_empty_bars(self):
+        """Four or five empty bars, each with its padlock, said nothing: the
+        header's line says it once, with its button, and the engines' table
+        keeps each one's padlock."""
+        for dump in ("i5-10400", "core-ultra5-225h"):
+            with self.subTest(dump=dump):
+                snapshot = shared_snapshot(EQUIPOS / dump)
+                section = self.seccion(snapshot)
+                self.assertEqual(section.now.visible_rows(), [])
+                self.assertFalse(section.now_card.isVisible())
+                self.assertTrue(section.elevation_buttons)
+                self.assertTrue(section.engine_card.isVisible())
+                for row in range(len(snapshot.gpus[0].engines)):
+                    self.assertTrue(section.engines.is_cell_locked(row, 2))
+                self.assertEqual(section._now_gap, "", "held by a permission isn't unpublished")
+
+    def test_what_the_card_doesnt_publish_is_still_said(self):
+        """A GMA 3150 has one engine, held by a permission, and no video
+        engine to measure: with its bar gone, that goes to the grey line."""
+        section = self.seccion(shared_snapshot(EQUIPOS / "atom-n470"))
+        self.assertFalse(section.now_card.isVisible())
+        self.assertIn(_("gpu.now.gap.video"), section._now_gap)
+        self.assertIsNotNone(section._unread_line)
+
+    def test_the_card_beside_the_intel_keeps_its_bars(self):
+        """A laptop with a GeForce and two desktops with a card of their own
+        and the processor's graphics: that card's bars, all with a figure, and
+        none for the Intel."""
+        from silux.ui.pages.graphics import GpuSection
+        from silux.ui.widgets import LockMark
+
+        for dump in ("i5-12450h", "core-ultra5-245k", "core-ultra9-285k"):
+            snapshot = shared_snapshot(EQUIPOS / dump)
+            sections = self.seccion(snapshot).window().findChildren(GpuSection)
+            self.assertEqual(len(sections), 2)
+            for gpu, section in zip(snapshot.gpus, sections):
+                with self.subTest(dump=dump, driver=gpu.driver):
+                    rows = section.now.visible_rows()
+                    self.assertEqual(bool(rows), gpu.driver != "i915")
+                    self.assertTrue(all(section.now.text_of(row) for row in rows))
+                    self.assertFalse([lock for lock in section.now.findChildren(LockMark)
+                                      if not lock.isHidden()])
 
     def test_con_permisos_su_cifra(self):
         # Lo que el ayudante devuelve con permisos: el uso de cada motor del PMU.
@@ -67,7 +102,7 @@ class TestIntel(_Pagina, unittest.TestCase):
         con = dataclasses.replace(sin, gpus=(dataclasses.replace(gpu, engines=motores),),
                                   notes=tuple(n for n in sin.notes if not n.path.startswith("gpus.0")))
         seccion = self.seccion(con)
-        self.assertFalse(seccion.now.is_locked(nombre("engine.render")))
+        self.assertTrue(seccion.now_card.isVisible())
         self.assertEqual(seccion.now.text_of(nombre("engine.render")), "12 %")
         self.assertEqual(seccion.now.text_of(nombre("engine.copy")), "0 %")
 
@@ -243,11 +278,11 @@ class TestNvidia(_Pagina, unittest.TestCase):
         self.assertIsNot(section._unread_line, line)
         self.assertTrue(section._unread_line.abierto())
 
-    def test_the_grey_line_doesnt_repeat_its_title(self):
-        # «Lo que esta gráfica no publica en este equipo» and then «Esta
-        # gráfica no publica cuánto se usa…» said it twice.
+    def test_the_grey_line_says_a_whole_reason(self):
+        # Under «Por qué faltan algunos datos», «El uso de su motor gráfico…»
+        # alone gave no why.
         section = self.seccion(self.nouveau())
-        self.assertNotIn(_("gpu.now.gap").split("{")[0], section._now_gap)
+        self.assertTrue(section._now_gap.startswith(_("gpu.now.gap").split("{")[0]))
         self.assertIn(_("gpu.now.gap.render"), section._now_gap)
 
     def test_nvml_escribe_dos_enteros(self):
