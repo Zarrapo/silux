@@ -39,6 +39,7 @@ from .model import (
 )
 from .smart import packed_temperature
 from .spd import jedec_grade
+from .throttling import CEILING_REASONS
 
 DASH = "—"
 
@@ -4098,6 +4099,15 @@ def throttle_state(gpu) -> str:
     if not gpu.throttle_reasons:
         return _("gpu.throttle.some")
     return _("gpu.throttle.why").format(motivos=", ".join(_(r) for r in gpu.throttle_reasons))
+
+
+def throttle_tip(gpu) -> str:
+    """What that row means, and for the reasons a healthy card also gives,
+    that they are no fault."""
+    tip = _("gpu.tip.state")
+    if CEILING_REASONS.intersection(gpu.throttle_reasons):
+        tip += "\n\n" + _("gpu.tip.state.ceiling")
+    return tip
 
 
 def board_name(board) -> str:
