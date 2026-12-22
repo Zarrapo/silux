@@ -79,6 +79,7 @@ que hace falta.
 - Mientras se bajaba una versión nueva, plegar la barra lateral o cambiar el tema, el idioma o la letra volvía a activar «Actualizar», y se podía bajar dos veces. Ahora sigue en «Bajando…» hasta que termina
 - Con el teclado se llega también a los enlaces de «Acerca de Silux»: el tabulador va directo a cada uno e Intro lo abre
 - «Acerca de Silux» cuenta mejor qué lee el ayudante que corre como administrador, de quién son los logos que lleva Silux y cuándo sale a la red, también para bajar una versión nueva cuando se lo pides
+- Con la ventana muy baja, la sección abierta ya no queda cortada ni fuera de la vista en la barra lateral
 - Inicio dice cuánto espacio hay sin montar («4.8 TB libres · 2.5 TB sin montar · 9.5 TB en 5 unidades»), para que no parezca ocupado
 - Los textos bajo las cifras grandes ya no salen cortados («ningún disco publica su tem…») en una pantalla pequeña o escalada: pasan a dos líneas. En Gráficos, los nombres de las barras van en una sola línea cuando hay sitio
 - Gráficos: si una pantalla conectada está en reposo o desactivada, la nota lo dice así. Antes decía que el sistema «no le manda imagen», y parecía un fallo
