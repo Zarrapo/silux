@@ -104,6 +104,7 @@ versions in Spanish.
 - CPU test: with the render open in its own large window, closing Silux closes that one too. The program used to keep running without measuring anything
 - Terminal and short report: each monitor shows the refresh rate it runs at ("300 Hz"), as the window does, not the one it prefers or the range it supports. When that isn't known, it says so
 - The picture of your machine for sharing and the short report give the speed your memory runs at (6000 MT/s with an XMP or EXPO profile), not the listed one (4800)
+- Storage: on some healthy SSDs (OCZ's Vertex and Vector, among others), Silux took the gigabytes read and written for errors and told you to make a backup. It no longer does
 
 ## 2026.12.19 (2026-12-19)
 
