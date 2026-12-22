@@ -14,6 +14,7 @@ Ninguna de estas clases sabe leer hardware.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import math
 import statistics
@@ -4866,6 +4867,17 @@ class Table(QScrollArea):
                 break
             out |= columns
         return out
+
+    @contextlib.contextmanager
+    def every_column(self):
+        """With the columns left out for want of room shown, for whoever reads
+        the table and not its picture: the report."""
+        out = self.left_out
+        self._leave_out(frozenset())
+        try:
+            yield
+        finally:
+            self._leave_out(out)
 
     def _leave_out(self, out: frozenset[int]) -> None:
         """Hide the columns in `out`, their titles and cells, and show the rest."""

@@ -184,6 +184,30 @@ class TestAColumnItCanDoWithout(unittest.TestCase):
             seen.add(bool(columns[0] & set(RATE_COLUMNS)))
         self.assertEqual(seen, {True, False})
 
+    def test_the_report_has_every_column(self):
+        """It is read from the window's tables: a column with no room there
+        was missing from the report too."""
+        from silux.ui import full_report
+        from silux.ui.widgets import Table
+
+        app = qt.app()
+        box = QWidget()
+        self.addCleanup(box.close)
+        layout = QVBoxLayout(box)
+        table = Table(["Unidad", "Modelo", "Tipo", "Capacidad", "Temperatura"],
+                      numeric=(False, False, False, True, True), spare=(3, 4))
+        layout.addWidget(table)
+        box.resize(200, 300)
+        box.show()
+        table.set_rows(FILAS)
+        _asentar(app)
+        self.assertEqual(table.left_out, frozenset({3, 4}))
+        lines = full_report._lineas(table, box)
+        self.assertIn("| Unidad | Modelo | Tipo | Capacidad | Temperatura |", lines)
+        self.assertIn(FILAS[0][4], "\n".join(lines))
+        self.assertEqual(table.left_out, frozenset({3, 4}))
+        self.assertFalse(table._cells[0][4].isVisibleTo(table))
+
     def test_it_leaves_it_out_only_where_nothing_else_fits(self):
         from silux.ui.widgets import Table
 
