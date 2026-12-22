@@ -101,6 +101,7 @@ versions in Spanish.
 - Sensors: with the window frozen (the space bar), minimums, maximums and the CSV recording keep going. Whatever happened in the meantime used to be lost
 - Home: hovering a tile whose click opens the history no longer says "Go to CPU", but what the click does
 - Changing the language changes the notices too. Some stayed in the previous one until you closed Silux
+- CPU test: with the render open in its own large window, closing Silux closes that one too. The program used to keep running without measuring anything
 
 ## 2026.12.19 (2026-12-19)
 

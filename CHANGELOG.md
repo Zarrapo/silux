@@ -109,6 +109,7 @@ que hace falta.
 - Sensores: con la ventana congelada (tecla Espacio), los mínimos, los máximos y la grabación a CSV siguen contando. Antes se perdía lo que pasara mientras tanto
 - Inicio: al pasar el ratón por una ficha cuyo clic abre el historial, ya no dice «Ir a CPU», sino lo que hace
 - Al cambiar de idioma cambian también los avisos. Algunos seguían en el idioma anterior hasta cerrar Silux
+- Prueba de CPU: con el render abierto en grande, cerrar la ventana de Silux lo cierra también. Antes el programa seguía en marcha sin medir nada
 
 ## 2026.12.19 (2026-12-19)
 
