@@ -2328,7 +2328,8 @@ class Sparkline(QWidget):
         donde no está— o cuando sobra tanto hueco que la curva se ha quedado
         aplastada abajo, y eso se corrige poco a poco.
         """
-        if self._guide_room:
+        # Also where its column doesn't fit: the scale can't depend on the width.
+        if self._guide_figure is not None:
             self._escala = (0.0, self._guided_top(values))
             return self._escala
         suelo = self._floor if self._floor is not None else min(values)
