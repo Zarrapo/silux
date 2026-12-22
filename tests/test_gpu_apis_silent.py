@@ -261,6 +261,9 @@ ASPEED = {"vendor": "ASPEED", "name": "ASPEED Graphics Family", "driver": "ast",
 # A hypervisor's screen beside a card passed through.
 QXL = {"vendor": "Red Hat", "name": "QXL", "driver": "qxl", "virtual": True,
        "drm_node": "card7", "pci_slot": "0000:00:01.0"}
+# The firmware's picture, kept by the kernel over a card without its driver.
+SIMPLEDRM = {"vendor": "NVIDIA", "name": "GA107M", "driver": "simpledrm",
+             "drm_node": "card7", "pci_slot": "0000:c7:00.0", "integrated": False}
 # No driver has taken it: no DRM node.
 UNBOUND = {"vendor": "NVIDIA", "name": "GA107M", "driver": None,
            "pci_slot": "0000:c7:00.0", "integrated": False}
@@ -306,11 +309,24 @@ class TestACardNoLibraryUses(unittest.TestCase):
                 self.assertIn("vaapi=initialize", notes["gpus.apis.failed"].detail)
 
     def test_alone_no_vulkan_is_no_notice(self):
-        for card, need in ((ASPEED, Need.HARDWARE), (UNBOUND, Need.DRIVER)):
+        for card, need in ((ASPEED, Need.HARDWARE), (UNBOUND, Need.DRIVER),
+                           (SIMPLEDRM, Need.DRIVER)):
             with self.subTest(driver=card["driver"]):
                 notes = self.notes("i5-10400-b560m", card, alone=True)
                 self.assertNotIn("gpus.apis.failed", notes)
                 self.assertEqual(notes["gpus.apis.vulkan"].need, need)
+
+    def test_a_boards_card_that_isnt_on_pci(self):
+        """A Raspberry Pi's: its place is a platform device's name, looked for
+        on the PCI bus, and Vulkan was folded as the hardware's. The dump's
+        own node, which registers a render one."""
+        dump = "i5-10400-b560m"
+        node = shared_snapshot(EQUIPOS / dump).gpus[0].drm_node
+        card = {"vendor": "Broadcom", "name": "V3D", "driver": "v3d", "drm_node": node,
+                "pci_slot": "fec00000.v3d", "integrated": True}
+        notes = self.notes(dump, card, alone=True)
+        self.assertIn("gpus.apis.failed", notes)
+        self.assertNotIn("gpus.apis.vulkan", notes)
 
 
 if __name__ == "__main__":

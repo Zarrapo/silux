@@ -24,6 +24,7 @@ from .. import amdgpu, gpuapi, render, sysroot, system_deps
 from ..i18n import _
 from ..model import GpuApi, GpuMemory, Need, VideoCodec
 from .base import Draft, Provider, read_text
+from .drm import GENERIC_FRAMEBUFFER
 
 # «AMD Radeon RX 9070 XT (RADV GFX1201)» → the parenthesis is the driver's,
 # not the card's name.
@@ -299,11 +300,13 @@ def _renders(gpu: dict) -> bool:
         return False
     if gpu.get("driver") == "nvidia":
         return True
-    slot = gpu.get("pci_slot")
-    if not slot:
-        return bool(gpu.get("driver"))      # not on PCI: no node to look for
+    node = gpu.get("drm_node")
+    if not node:
+        return bool(gpu.get("driver"))      # nowhere to look: as if it did
     # The kernel's, not /dev's: a container may not have been given the node.
-    return bool(glob.glob(sysroot.path(f"/sys/bus/pci/devices/{slot}/drm/renderD*")))
+    # From the card's own node and not from the PCI bus: a board's (a
+    # Raspberry Pi's V3D) isn't on it.
+    return bool(glob.glob(sysroot.path(f"/sys/class/drm/{node}/device/drm/renderD*")))
 
 
 def expected_libraries(gpus: list[dict]) -> frozenset[str]:
@@ -323,8 +326,10 @@ def expected_libraries(gpus: list[dict]) -> frozenset[str]:
 
 def _why_not(gpus: list[dict]) -> Need:
     """What a library nobody expects lacks: a driver for some card, or a card
-    that can (an emulated one, one that only puts out a picture)."""
-    can_t = all(gpu.get("drm_node") and not _renders(gpu) for gpu in gpus)
+    that can (an emulated one, one that only puts out a picture). The
+    firmware's picture kept by the kernel is a card without its driver."""
+    can_t = all(gpu.get("drm_node") and gpu.get("driver") not in GENERIC_FRAMEBUFFER
+                and not _renders(gpu) for gpu in gpus)
     return Need.HARDWARE if can_t else Need.DRIVER
 
 
