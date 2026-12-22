@@ -18,7 +18,7 @@ import functools
 import math
 import statistics
 import time
-from typing import Iterable, Optional, Sequence
+from typing import Iterable, Optional, Sequence, Union
 
 from PySide6.QtCore import (
     QEasingCurve,
@@ -4317,7 +4317,8 @@ class Table(QScrollArea):
 
     def __init__(self, headers: Sequence[str], numeric: Sequence[bool] = (),
                  parent: Optional[QWidget] = None, cede: Sequence[int] = (),
-                 spare: Sequence[int] = (), short: Optional[dict[int, str]] = None,
+                 spare: Sequence[Union[int, Sequence[int]]] = (),
+                 short: Optional[dict[int, str]] = None,
                  pick_rows: bool = False, roomy: Optional[int] = None, icon_color: str = "",
                  widest: Optional[dict[int, Sequence[str]]] = None,
                  cut_last: Sequence[int] = (), legible: int = LEAST_CHARACTERS):
@@ -4341,7 +4342,8 @@ class Table(QScrollArea):
         last column.
 
         `spare`: columns the table can do without, left out, the last first,
-        where nothing else makes it fit.
+        where nothing else makes it fit; several in one go together. It is
+        decided with room for their widest figures (`widest`).
 
         `short`: a shorter title for a column, shown where the full ones
         don't fit on two lines; the full one goes into its tooltip.
@@ -4366,7 +4368,8 @@ class Table(QScrollArea):
         self._cede = tuple(cede)
         self._cut_last = tuple(cut_last)
         self._legible = legible
-        self._spare = tuple(spare)
+        self._spare = tuple(frozenset((columns,) if isinstance(columns, int) else columns)
+                            for columns in spare)
         self.left_out: frozenset[int] = frozenset()
         # How tall the titles are, broken as the widths leave them.
         self._titles_height = 0
@@ -4844,7 +4847,9 @@ class Table(QScrollArea):
             if column in out:
                 continue
             word = self._title_width(column, self._two_lines)
-            floor = max(ancho, word)
+            # A rate that grew took its column away, and the column didn't
+            # come back.
+            floor = max(ancho, word, self._widest.get(column, 0))
             if column in self._cede:
                 floor = min(floor, max(suelo, word))
             widths.append(floor)
@@ -4856,16 +4861,16 @@ class Table(QScrollArea):
         out: frozenset[int] = frozenset()
         if width <= 0:
             return self.left_out
-        for column in reversed(self._spare):
+        for columns in reversed(self._spare):
             if self._narrowest(out) <= width:
                 break
-            out |= {column}
+            out |= columns
         return out
 
     def _leave_out(self, out: frozenset[int]) -> None:
         """Hide the columns in `out`, their titles and cells, and show the rest."""
         self.left_out = out
-        for column in self._spare:
+        for column in frozenset().union(*self._spare):
             hidden = column in out
             item = self._grid.itemAtPosition(0, column)
             if item and item.widget() and item.widget().isHidden() != hidden:
