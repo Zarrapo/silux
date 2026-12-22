@@ -69,6 +69,7 @@ versions in Spanish.
 - Motherboard: on a Core Ultra 200S, the chipset (Z890, B860) shows by its name, even on a different PCI root from the processor's bridge
 - Graphics, on a dedicated Intel card (Arc): its power, power limit and core voltage show, and so does its real PCIe link (PCIe 4.0 × 16 on an A770), which didn't show before
 - Motherboard: an Arc is no longer "on the board", and neither is its sound: both are on the card. On Devices, its HDMI says which card it is
+- A Steam Deck shows under its own name, "Steam Deck" or "Steam Deck OLED", not as "Valve Aerith", the codename its firmware gives. The firmware's names are still on Motherboard
 - Graphics: an Arc's OpenGL driver no longer shows as "tm"
 - Graphics: what the kernel flags on each engine of an Intel card ("hevc, sfc") moves to "For experts", with what it means. In the table it looked like the list of codecs
 - Terminal: an Intel card's engines show by their name ("copy", "video"), not as "engine.copy"

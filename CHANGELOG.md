@@ -77,6 +77,7 @@ que hace falta.
 - Placa base: en un Core Ultra 200S, el chipset (Z890, B860) sale con su nombre, aunque esté en otra raíz PCI que el puente del procesador
 - Gráficos, en una Intel dedicada (Arc): salen su consumo, su límite de potencia y la tensión del núcleo, y el enlace PCIe de verdad (PCIe 4.0 × 16 en una A770), que antes no salía
 - Placa base: una Arc ya no sale «en la placa», ni su sonido: los dos están en la gráfica. En Dispositivos, su HDMI dice de qué gráfica es
+- Una Steam Deck sale con su nombre, «Steam Deck» o «Steam Deck OLED», y no como «Valve Aerith», el nombre en clave que da su firmware. Los que da siguen en Placa base
 - Gráficos: el driver de OpenGL de una Arc ya no sale como «tm»
 - Gráficos: lo que el kernel marca en cada motor de una Intel («hevc, sfc») pasa a «Para expertos», con lo que significa. En la tabla parecía la lista de códecs
 - Terminal: los motores de una gráfica Intel salen con su nombre («copia», «vídeo») y no como «engine.copy»
