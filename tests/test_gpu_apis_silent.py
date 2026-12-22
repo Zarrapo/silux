@@ -267,6 +267,9 @@ SIMPLEDRM = {"vendor": "NVIDIA", "name": "GA107M", "driver": "simpledrm",
 # No driver has taken it: no DRM node.
 UNBOUND = {"vendor": "NVIDIA", "name": "GA107M", "driver": None,
            "pci_slot": "0000:c7:00.0", "integrated": False}
+# Kept for a virtual machine: a driver, and no DRM node either.
+PASSED_THROUGH = {"vendor": "AMD", "name": "Navi 23", "driver": "vfio-pci",
+                  "pci_slot": "0000:c7:00.0", "integrated": False}
 
 
 class TestACardNoLibraryUses(unittest.TestCase):
@@ -295,7 +298,7 @@ class TestACardNoLibraryUses(unittest.TestCase):
                 collector.close()
 
     def test_beside_a_geforce_va_api_isnt_expected_for_it(self):
-        for card in (ASPEED, QXL, UNBOUND):
+        for card in (ASPEED, QXL, UNBOUND, PASSED_THROUGH):
             with self.subTest(driver=card["driver"]):
                 notes = self.notes("ryzen7-5800x", card)
                 self.assertNotIn("gpus.apis.failed", notes)

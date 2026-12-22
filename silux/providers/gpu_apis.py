@@ -302,7 +302,7 @@ def _renders(gpu: dict) -> bool:
         return True
     node = gpu.get("drm_node")
     if not node:
-        return bool(gpu.get("driver"))      # nowhere to look: as if it did
+        return False                        # no driver, or vfio-pci's
     # The kernel's, not /dev's: a container may not have been given the node.
     # From the card's own node and not from the PCI bus: a board's (a
     # Raspberry Pi's V3D) isn't on it.
