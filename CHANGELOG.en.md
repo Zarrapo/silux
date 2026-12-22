@@ -98,7 +98,7 @@ versions in Spanish.
 - `silux --anonymous` opened the window with nothing hidden. Now it says the option only works for a screenshot (`--screenshot`) or for what the terminal prints, and doesn't open it
 - Report: with the disk full or read-only, the reason why the raw data is missing no longer includes your home folder's name
 - Performance: when the window gets bigger, or you change the theme or the language, what you chose for the tests (threads, length, folder, profile, size, whether it writes…) stays as it was. It used to go back to the defaults, so a different test was run
-- Sensors: with the window frozen (the space bar), minimums, maximums and the CSV recording keep going. Whatever happened in the meantime used to be lost
+- Sensors: with the window frozen (the space bar), minimums, maximums and the CSV recording keep going. Whatever happened in the meantime used to be lost. The charts do stop
 - Home: hovering a tile whose click opens the history no longer says "Go to CPU", but what the click does
 - Changing the language changes the notices too. Some stayed in the previous one until you closed Silux
 - CPU test: with the render open in its own large window, closing Silux closes that one too. The program used to keep running without measuring anything

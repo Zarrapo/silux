@@ -106,7 +106,7 @@ que hace falta.
 - `silux --anonymous` abría la ventana sin tapar nada. Ahora dice que solo vale para una captura (`--screenshot`) o para lo que sale en la terminal, y no la abre
 - Informe: si el disco está lleno o en solo lectura, el motivo de que falten los datos en crudo ya no lleva el nombre de tu carpeta personal
 - Rendimiento: al agrandar la ventana, o al cambiar el tema o el idioma, lo que elegiste para las pruebas (hilos, duración, carpeta, perfil, tamaño, si escribe o no…) se queda como estaba. Antes volvía a los valores de fábrica, y se lanzaba otra prueba distinta
-- Sensores: con la ventana congelada (tecla Espacio), los mínimos, los máximos y la grabación a CSV siguen contando. Antes se perdía lo que pasara mientras tanto
+- Sensores: con la ventana congelada (tecla Espacio), los mínimos, los máximos y la grabación a CSV siguen contando. Antes se perdía lo que pasara mientras tanto. Las gráficas sí se paran
 - Inicio: al pasar el ratón por una ficha cuyo clic abre el historial, ya no dice «Ir a CPU», sino lo que hace
 - Al cambiar de idioma cambian también los avisos. Algunos seguían en el idioma anterior hasta cerrar Silux
 - Prueba de CPU: con el render abierto en grande, cerrar la ventana de Silux lo cierra también. Antes el programa seguía en marcha sin medir nada
