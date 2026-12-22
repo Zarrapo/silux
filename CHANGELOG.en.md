@@ -97,6 +97,7 @@ versions in Spanish.
 - Terminal: `--json --anonymous` no longer leaves, in the list of sensors, the name someone gave a network interface (a VPN's, for one) or the physical address in a USB adapter's name
 - `silux --anonymous` opened the window with nothing hidden. Now it says the option only works for a screenshot (`--screenshot`) or for what the terminal prints, and doesn't open it
 - Report: with the disk full or read-only, the reason why the raw data is missing no longer includes your home folder's name
+- Performance: when the window gets bigger, or you change the theme or the language, what you chose for the tests (threads, length, folder, profile, size, whether it writes…) stays as it was. It used to go back to the defaults, so a different test was run
 
 ## 2026.12.19 (2026-12-19)
 

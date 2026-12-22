@@ -105,6 +105,7 @@ que hace falta.
 - Terminal: `--json --anonymous` ya no deja, en la lista de sensores, el nombre de una interfaz de red con nombre propio (el de una VPN, por ejemplo) ni la dirección física que lleva el de un adaptador USB
 - `silux --anonymous` abría la ventana sin tapar nada. Ahora dice que solo vale para una captura (`--screenshot`) o para lo que sale en la terminal, y no la abre
 - Informe: si el disco está lleno o en solo lectura, el motivo de que falten los datos en crudo ya no lleva el nombre de tu carpeta personal
+- Rendimiento: al agrandar la ventana, o al cambiar el tema o el idioma, lo que elegiste para las pruebas (hilos, duración, carpeta, perfil, tamaño, si escribe o no…) se queda como estaba. Antes volvía a los valores de fábrica, y se lanzaba otra prueba distinta
 
 ## 2026.12.19 (2026-12-19)
 
