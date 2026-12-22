@@ -106,6 +106,7 @@ que hace falta.
 - `silux --anonymous` abría la ventana sin tapar nada. Ahora dice que solo vale para una captura (`--screenshot`) o para lo que sale en la terminal, y no la abre
 - Informe: si el disco está lleno o en solo lectura, el motivo de que falten los datos en crudo ya no lleva el nombre de tu carpeta personal
 - Rendimiento: al agrandar la ventana, o al cambiar el tema o el idioma, lo que elegiste para las pruebas (hilos, duración, carpeta, perfil, tamaño, si escribe o no…) se queda como estaba. Antes volvía a los valores de fábrica, y se lanzaba otra prueba distinta
+- Sensores: con la ventana congelada (tecla Espacio), los mínimos, los máximos y la grabación a CSV siguen contando. Antes se perdía lo que pasara mientras tanto
 
 ## 2026.12.19 (2026-12-19)
 
