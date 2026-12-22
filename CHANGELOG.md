@@ -110,6 +110,7 @@ que hace falta.
 - Inicio: al pasar el ratón por una ficha cuyo clic abre el historial, ya no dice «Ir a CPU», sino lo que hace
 - Al cambiar de idioma cambian también los avisos. Algunos seguían en el idioma anterior hasta cerrar Silux
 - Prueba de CPU: con el render abierto en grande, cerrar la ventana de Silux lo cierra también. Antes el programa seguía en marcha sin medir nada
+- Terminal e informe corto: de cada monitor sale el refresco al que va («300 Hz»), como en la ventana, y no el que el monitor prefiere o el rango que admite. Si no se sabe, lo dice
 
 ## 2026.12.19 (2026-12-19)
 

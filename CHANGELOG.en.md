@@ -102,6 +102,7 @@ versions in Spanish.
 - Home: hovering a tile whose click opens the history no longer says "Go to CPU", but what the click does
 - Changing the language changes the notices too. Some stayed in the previous one until you closed Silux
 - CPU test: with the render open in its own large window, closing Silux closes that one too. The program used to keep running without measuring anything
+- Terminal and short report: each monitor shows the refresh rate it runs at ("300 Hz"), as the window does, not the one it prefers or the range it supports. When that isn't known, it says so
 
 ## 2026.12.19 (2026-12-19)
 
