@@ -161,9 +161,9 @@ class TestTheNotes(unittest.TestCase):
         # Its OpenCL loader is not Arch's or Fedora's ocl-icd.
         notas = _package_notes(_photo("i7-10700f", {"opencl": False, "vulkan": True,
                                                     "egl": True, "opengl": True, "vaapi": True}))
+        self.assertEqual(notas["gpus.packages.apis"].message, _("deps.graphics.opencl"))
         self.assertEqual(notas["gpus.packages.apis"].hint,
-                         f'{_("deps.graphics.why")} '
-                         + _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"))
+                         _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"))
 
     def test_a_distribution_of_no_family_names_every_one(self):
         dep = system_deps.BY_KEY["opencl"]

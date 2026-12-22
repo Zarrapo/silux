@@ -75,6 +75,9 @@ API_STEPS = {
 # OpenCL with no loader or no platform at all isn't a library that failed:
 # the machine has no OpenCL, and it is said so.
 NO_OPENCL_STEPS = frozenset({"library", "platforms"})
+# What libva writes once it has opened a driver's file and before starting it
+# (`va_openDriver`, libva 2.24).
+_VAAPI_DRIVER_OPENED = "Found init function"
 
 
 class GpuApis(Provider):
@@ -96,23 +99,38 @@ class GpuApis(Provider):
         at, and what their drivers wrote, for the report. An answer recorded
         before this was kept has no steps: nothing is said of it, as nothing
         is known. `no_vulkan`: Vulkan's query answered with no device, which
-        it does without a step (`gpuapi.vulkan`): said as OpenCL's absence."""
-        said, names = [], []
+        it does without a step (`gpuapi.vulkan`): said as OpenCL's absence.
+
+        A notice only for what the machine should have: what nobody expects
+        there (`_not_expected`) is a note of its own, which the page folds."""
+        drivers_said = drivers_said or {}
+        said, names, failing = [], [], {}
         if no_vulkan and "vulkan" not in failed:
-            said.append(_("prov.apis.novulkan"))
-            names.append("Vulkan")
+            if all(gpu.get("virtual") for gpu in draft.gpus):
+                draft.note("gpus.apis.vulkan", Need.HARDWARE, _("prov.apis.novulkan"),
+                           key="prov.apis.novulkan")
+            else:
+                said.append(_("prov.apis.novulkan"))
+                names.append("Vulkan")
         for api, step in failed.items():
             if api not in API_NAMES or step not in API_STEPS:
                 continue
-            if api == "opencl" and step in NO_OPENCL_STEPS:
-                said.append(_("prov.apis.noopencl"))
-            else:
-                said.append(_("prov.apis.failed.one").format(
-                    api=API_NAMES[api], step=_(API_STEPS[step])))
+            if absent := _not_expected(draft.gpus, api, step, drivers_said.get(api) or ""):
+                key, message = absent
+                detail = _silent_detail({api: step}, drivers_said)
+                # Whole paths: each note's name in the terminal is checked by
+                # the paths written here.
+                if api == "opencl":
+                    draft.note("gpus.apis.opencl", Need.HARDWARE, message, key=key, detail=detail)
+                else:
+                    draft.note("gpus.apis.vaapi", Need.HARDWARE, message, key=key, detail=detail)
+                continue
+            said.append(_("prov.apis.failed.one").format(
+                api=API_NAMES[api], step=_(API_STEPS[step])))
             names.append(API_NAMES[api])
+            failing[api] = step
         if said:
-            detail = ", ".join(f"{api}={step}" for api, step in failed.items())
-            detail += "".join(f"; {api}: {text}" for api, text in (drivers_said or {}).items())
+            detail = _silent_detail(failing, drivers_said)
             # Which ones, in the notice's line; what each said, in its hint.
             draft.note("gpus.apis.failed", Need.DRIVER,
                        _("prov.apis.failed.line").format(apis=render.enumeration(names)),
@@ -261,6 +279,38 @@ class GpuApis(Provider):
                 if gpu.get("vendor") == "AMD":
                     gpu["isa"] = next((m.group(1).lower() for a in own
                                        if (m := _ISA.search(a.device or ""))), None)
+
+
+def _silent_detail(failed: dict, drivers_said: dict) -> str:
+    """«vaapi=initialize; vaapi: libva info: …»: each step and what the
+    driver wrote, for the report."""
+    return ", ".join(f"{api}={step}" for api, step in failed.items()) + "".join(
+        f"; {api}: {drivers_said[api]}" for api in failed if drivers_said.get(api))
+
+
+def _not_expected(gpus: list[dict], api: str, step: str, said: str) -> Optional[tuple[str, str]]:
+    """The key and the sentence of a library nobody expects here, or None
+    where its silence is a fault worth a notice.
+
+    - OpenCL with no driver: only compute programs use it. A driver that is
+      there and sees no card is a fault.
+    - VA-API on NVIDIA's own driver, which doesn't bring it: it comes apart,
+      in nvidia-vaapi-driver. libva says «Found init function» when it opened
+      a driver's file, so that one is installed and failed.
+    - VA-API on emulated cards alone.
+
+    With another card in the machine, that one's is expected."""
+    if api == "opencl" and step in NO_OPENCL_STEPS:
+        return "prov.apis.noopencl", _("prov.apis.noopencl")
+    if api != "vaapi":
+        return None
+    if all(gpu.get("virtual") for gpu in gpus):
+        return "prov.apis.novaapi", _("prov.apis.novaapi").format(why=_(API_STEPS[step]))
+    if (all(gpu.get("driver") == "nvidia" for gpu in gpus) and step in ("library", "initialize")
+            and _VAAPI_DRIVER_OPENED not in said):
+        return "prov.apis.novaapi", _("prov.apis.novaapi").format(
+            why=_("prov.apis.novaapi.nvidia"))
+    return None
 
 
 # The maker a Vulkan driver library is for, by its file name.

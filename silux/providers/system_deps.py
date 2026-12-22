@@ -140,6 +140,16 @@ class SystemDependencies(Provider):
             return
         if all(key in missing for key in ("vulkan", "egl", "opengl", "opencl")):
             draft.notes = [n for n in draft.notes if n.path != "gpus.apis"]
+        if "opencl" in missing:
+            # gpu-apis couldn't look for its drivers either: said once, here.
+            draft.resolve("gpus.apis.opencl")
+        if missing == ["opencl"]:
+            # Nothing the desktop needs: its own note, which the page folds.
+            # Its package only where this distribution's is known.
+            package = system_deps.package_text(system_deps.BY_KEY["opencl"], family)
+            draft.note("gpus.packages.apis", Need.PACKAGE, _("deps.graphics.opencl"),
+                       _hint([package], family) if family else "", key="deps.graphics.opencl")
+            return
         packages = []
         for key in missing:
             text = system_deps.package_text(system_deps.BY_KEY[key], family)

@@ -105,12 +105,13 @@ class TestOnTheGraphicsPage(unittest.TestCase):
         # Which ones, in the notice's line; what each said, in its hint.
         from silux import render
         self.assertEqual(note.message, _("prov.apis.failed.line").format(
-            apis=render.enumeration(["OpenGL", "OpenCL", "VA-API"])))
+            apis=render.enumeration(["OpenGL", "VA-API"])))
         for api, step in (("OpenGL", "prov.apis.step.start"),
                           ("VA-API", "prov.apis.step.start")):
             self.assertIn(_("prov.apis.failed.one").format(api=api, step=_(step)), note.hint)
-        # No OpenCL at all is said as that; the driver's words only in the report.
-        self.assertIn(_("prov.apis.noopencl"), note.hint)
+        # No OpenCL at all is a note apart; the driver's words only in the report.
+        self.assertNotIn("OpenCL", note.message + note.hint)
+        self.assertNotIn("opencl", note.detail)
         self.assertNotIn(loader, note.message + note.hint)
         self.assertIn(loader, note.detail)
 
@@ -123,12 +124,115 @@ class TestOnTheGraphicsPage(unittest.TestCase):
 
     def test_no_opencl_loader_is_no_opencl_too(self):
         snapshot = snapshot_answering({"opencl": "library"})
-        note = next(n for n in snapshot.notes if n.key == "prov.apis.failed")
-        self.assertEqual(note.hint, _("prov.apis.noopencl"))
+        self.assertFalse([n for n in snapshot.notes if n.key == "prov.apis.failed"])
+        note = next(n for n in snapshot.notes if n.path == "gpus.apis.opencl")
+        self.assertEqual((note.message, note.detail), (_("prov.apis.noopencl"), "opencl=library"))
 
     def test_an_answer_recorded_before_says_nothing_it_does_not_know(self):
         snapshot = shared_snapshot(EQUIPOS / "7800x3d")
-        self.assertFalse([n for n in snapshot.notes if n.key == "prov.apis.failed"])
+        self.assertFalse([n for n in snapshot.notes if n.path.startswith("gpus.apis")])
+
+
+class TestWhatNobodyExpectsIsFolded(unittest.TestCase):
+    """«Sin OpenCL» was a boxed notice on 33 dumped machines, most of them
+    with nothing wrong. A library nobody expects there goes to the card's
+    grey line; one that should answer and doesn't stays a notice."""
+
+    def notes(self, dump):
+        return {n.path: n for n in shared_snapshot(EQUIPOS / dump).notes
+                if n.path.startswith("gpus.apis")}
+
+    def shown(self, dump):
+        """The boxed notices' texts and the grey line's, as the page has them."""
+        from PySide6.QtWidgets import QLabel
+
+        from silux.ui.pages.graphics import GpuSection
+        from silux.ui.widgets import Notice
+        from tests import pantalla, qt
+
+        qt.app()
+        with pantalla.Ventana(shared_snapshot(EQUIPOS / dump)) as window:
+            window.select_section("Gráficos")
+            page = window.stack.currentWidget()
+            boxed = " ".join(label.text() for notice in page.findChildren(Notice)
+                             if notice.objectName() == "Notice"
+                             for label in notice.findChildren(QLabel))
+            lines = [section._unread_line for section in page.findChildren(GpuSection)]
+            grey = " ".join(label.text() for line in lines if line is not None
+                            for label in line.findChildren(QLabel))
+        return boxed, grey
+
+    def test_without_an_opencl_driver_no_notice(self):
+        """An old Radeon, whose driver doesn't publish its temperature: the
+        grey line says both."""
+        boxed, grey = self.shown("athlon-ii-x2-250u")
+        self.assertNotIn("OpenCL", boxed)
+        self.assertIn(_("prov.apis.noopencl"), grey)
+        self.assertIn(_("gpu.unread.temp").format(driver="radeon"), grey)
+
+    def test_vulkan_and_va_api_stay_a_notice_where_a_card_should_have_them(self):
+        """A UHD 630 whose Vulkan and VA-API drivers aren't installed."""
+        boxed, grey = self.shown("i5-10400-b560m")
+        self.assertIn(_("prov.apis.failed.line").format(apis="Vulkan y VA-API"), boxed)
+        self.assertNotIn("OpenCL", boxed)
+        self.assertIn(_("prov.apis.noopencl"), grey)
+
+    def test_an_opencl_driver_that_sees_no_card_is_a_notice(self):
+        self.assertEqual(self.notes("i7-4790-void")["gpus.apis.failed"].detail, "opencl=devices")
+
+    def test_va_api_on_nvidias_driver_alone(self):
+        for dump in ("ryzen7-5800x", "i9-12900k"):
+            with self.subTest(dump=dump):
+                notes = self.notes(dump)
+                self.assertNotIn("gpus.apis.failed", notes)
+                self.assertEqual(notes["gpus.apis.vaapi"].message, _("prov.apis.novaapi").format(
+                    why=_("prov.apis.novaapi.nvidia")))
+                self.assertIn("vaapi=initialize", notes["gpus.apis.vaapi"].detail)
+
+    def test_va_api_with_an_intel_beside_the_geforce(self):
+        """The Intel one should have it: a notice."""
+        notes = self.notes("i5-12450h-no-driver")
+        self.assertIn("vaapi=initialize", notes["gpus.apis.failed"].detail)
+        self.assertNotIn("gpus.apis.vaapi", notes)
+
+    def test_nvidias_va_api_driver_installed_and_failing(self):
+        """libva opened nvidia-vaapi-driver's file and it didn't start: that
+        is a fault. Its words are libva's, on the RTX 3070's machine."""
+        from silux.providers.gpu_apis import _not_expected
+
+        gpus = [{"driver": "nvidia"}]
+        self.assertIsNone(_not_expected(
+            gpus, "vaapi", "initialize",
+            "libva info: Found init function __vaDriverInit_1_0 | "
+            "libva error: /usr/lib/dri/nvidia_drv_video.so init failed"))
+        self.assertIsNone(_not_expected(gpus, "vaapi", "codecs", ""))
+
+    def test_an_emulated_card_has_no_notice(self):
+        notes = self.notes("qemu-kvm-virtio")
+        self.assertEqual(sorted(notes),
+                         ["gpus.apis.opencl", "gpus.apis.vaapi", "gpus.apis.vulkan"])
+        boxed, grey = self.shown("qemu-kvm-virtio")
+        self.assertNotIn("Vulkan", boxed)
+        self.assertIn(_("prov.apis.novulkan"), grey)
+
+    def test_only_opencls_loader_missing(self):
+        """Once, in the grey line, with the package of its distribution
+        (Gentoo); on NixOS, whose package Silux doesn't know, without one."""
+        boxed, grey = self.shown("i7-10700f")
+        self.assertNotIn("OpenCL", boxed)
+        self.assertIn(f'{_("deps.graphics.opencl")} '
+                      + _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"), grey)
+        boxed, grey = self.shown("ryzen9-7950x")
+        self.assertNotIn("OpenCL", boxed)
+        self.assertIn(_("deps.graphics.opencl"), grey)
+        self.assertNotIn("ocl-icd", grey)
+        self.assertNotIn(_("prov.apis.noopencl"), grey)
+
+    def test_the_terminal_says_it_too(self):
+        from silux import cli
+
+        text = cli.dump(shared_snapshot(EQUIPOS / "athlon-ii-x2-250u"), cli.Style(enabled=False))
+        self.assertIn(_("prov.apis.noopencl"), " ".join(text.split()))
 
 
 if __name__ == "__main__":

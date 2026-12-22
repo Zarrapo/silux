@@ -325,9 +325,9 @@ Sin medir todavía.
 
 PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 
-> **Bibliotecas gráficas que no contestaron**
-> Algunas bibliotecas gráficas no contestan: OpenCL.
-> Sin OpenCL: no hay ningún driver instalado.
+#### Lo que esta gráfica no publica en este equipo
+
+* Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: 2 % (vídeo 0 %)
 - Frecuencia: 48 MHz (memoria 912 MHz)
@@ -1004,7 +1004,7 @@ Sensores: 87 en 7 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: OpenCL. (opencl=platforms)
+- `gpus.apis.opencl` (este equipo no lo expone): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (27-0051: ENXIO; 27-0053: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.
