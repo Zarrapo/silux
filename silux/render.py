@@ -39,7 +39,7 @@ from .model import (
 )
 from .smart import packed_temperature
 from .spd import jedec_grade
-from .throttling import CEILING_REASONS
+from .throttling import HEALTHY_REASONS
 
 DASH = "—"
 
@@ -4103,9 +4103,10 @@ def throttle_state(gpu) -> str:
 
 def throttle_tip(gpu) -> str:
     """What that row means, and for the reasons a healthy card also gives,
-    that they are no fault."""
+    that they are no fault: only when it gives no other, a temperature for
+    one, and never of a reason nobody knows."""
     tip = _("gpu.tip.state")
-    if CEILING_REASONS.intersection(gpu.throttle_reasons):
+    if gpu.throttle_reasons and HEALTHY_REASONS.issuperset(gpu.throttle_reasons):
         tip += "\n\n" + _("gpu.tip.state.ceiling")
     return tip
 

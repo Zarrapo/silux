@@ -34,6 +34,23 @@ class TestTheCeilingOfAHealthyNvidia(unittest.TestCase):
             self.assertEqual(state.full_text(), "limitada: política de fiabilidad de NVIDIA")
             self.assertIn("no es una avería", state.toolTip())
 
+    def test_no_fault_only_when_there_is_no_other_reason(self):
+        """Beside «temperatura (hardware)» it denied what the row said, and
+        of a reason nobody knows it said what nobody knows."""
+        import dataclasses
+
+        from silux import nvml
+        from silux.i18n import _
+        gpu = shared_snapshot(EQUIPOS / "core-ultra9-285k").gpus[0]
+        for flags, healthy in ((0x400, True), (0x200, True), (0x600, True), (0x401, True),
+                               (0x440, False), (0x420, False), (0x404, False),
+                               (0x800, False), (0xC00, False), (0x40, False)):
+            with self.subTest(flags=hex(flags)):
+                held = dataclasses.replace(gpu, throttled=True,
+                                           throttle_reasons=nvml._reasons(flags))
+                self.assertEqual(_("gpu.tip.state.ceiling") in render.throttle_tip(held),
+                                 healthy)
+
     def test_no_header_counts_how_long(self):
         """It would say «Lleva 3 min recortando» of a card at rest."""
         from silux.throttling import ThrottleTracker

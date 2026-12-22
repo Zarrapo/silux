@@ -22,12 +22,12 @@ MEMORY_S = 30.0
 # turn the warning into noise.
 MIN_S = 1.5
 
-# Reasons that only say what sets the clock's ceiling now. NVIDIA gives them
-# on healthy cards that are almost idle (an RTX 5080 at 1 % and 42 °C), and
-# a reason nobody knows can't be said to be more: they show in the card's
-# state, and no episode counts them.
-CEILING_REASONS = frozenset({"gpu.throttle.nv.board", "gpu.throttle.nv.reliability",
-                             "gpu.throttle.nv.unknown"})
+# Reasons that only say what sets the clock's ceiling now: NVIDIA gives them
+# on healthy cards that are almost idle (an RTX 5080 at 1 % and 42 °C).
+HEALTHY_REASONS = frozenset({"gpu.throttle.nv.board", "gpu.throttle.nv.reliability"})
+# These and a reason nobody knows, which can't be said to be more, show in
+# the card's state, and no episode counts them.
+CEILING_REASONS = HEALTHY_REASONS | {"gpu.throttle.nv.unknown"}
 
 
 @dataclass
