@@ -96,6 +96,7 @@ versions in Spanish.
 - Chart history: if your computer's clock is set back while Silux is open (it happens when Windows and Linux share a machine), what's measured afterwards is no longer lost. Nor are the last few minutes before putting the computer to sleep for many hours
 - Terminal: `--json --anonymous` no longer leaves, in the list of sensors, the name someone gave a network interface (a VPN's, for one) or the physical address in a USB adapter's name
 - `silux --anonymous` opened the window with nothing hidden. Now it says the option only works for a screenshot (`--screenshot`) or for what the terminal prints, and doesn't open it
+- Report: with the disk full or read-only, the reason why the raw data is missing no longer includes your home folder's name
 
 ## 2026.12.19 (2026-12-19)
 
