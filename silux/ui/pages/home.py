@@ -30,6 +30,7 @@ from ...model import Need, Sensor, SensorKind, Snapshot
 from ...settings import Preferences
 from .. import theme
 from ..brand import BrandLogo, LogoHeader
+from ..circuit import CircuitTraces
 from ..labels import Label, painted
 from ..memory_bar import MemoryBar
 from ..steady_figures import Figure, SteadyFigures
@@ -507,6 +508,8 @@ class HomePage(ScrollPage):
         self.status.linkActivated.connect(self._open_from_status)
         self.status.hide()
         header.column.addWidget(self.status)
+        # Over the header, not in its layout: it takes what is left free.
+        self.circuit = CircuitTraces(header, self._p)
         card.body.addWidget(header)
         return card
 
