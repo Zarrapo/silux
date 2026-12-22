@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QWidget
 
 from .. import render
 
@@ -35,6 +35,13 @@ class Label(QLabel):
 
     def painted_text(self) -> str:
         return super().text()
+
+    def focusNextPrevChild(self, forward: bool) -> bool:  # noqa: N802
+        """Shift+Tab leaves the label from a link that is its first text: Qt
+        looks for the one before from there, finds the same and never leaves."""
+        if not forward and self.hasSelectedText() and self.selectionStart() == 0:
+            return QFrame.focusNextPrevChild(self, False)
+        return super().focusNextPrevChild(forward)
 
     def focusInEvent(self, event) -> None:  # noqa: N802
         """With links the keyboard reaches, Tab goes straight to the first
