@@ -113,6 +113,7 @@ que hace falta.
 - Terminal e informe corto: de cada monitor sale el refresco al que va («300 Hz»), como en la ventana, y no el que el monitor prefiere o el rango que admite. Si no se sabe, lo dice
 - La imagen de tu equipo para compartir y el informe corto dicen a qué velocidad va la memoria (6000 MT/s con un perfil XMP o EXPO), y no la de catálogo (4800)
 - Almacenamiento: en algunos SSD sanos (los OCZ Vertex y Vector, entre otros), Silux tomaba por errores los gigabytes leídos y escritos y pedía hacer una copia de seguridad. Ya no
+- Al actualizar, «Reiniciar ahora» guarda lo mismo que al cerrar Silux: el tamaño de la ventana, la barra plegada y los últimos minutos del historial, que se perdían
 
 ## 2026.12.19 (2026-12-19)
 
