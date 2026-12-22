@@ -293,14 +293,15 @@ class TestColumnasDelArbol(unittest.TestCase):
     def test_un_ancho_absurdo_no_borra_los_nombres(self):
         """Los anchos guardados con otra densidad dejaban la columna tan
         estrecha que el sangrado y el icono se comían la etiqueta entera."""
-        for width, least in ((1400, "NAME_FLOOR"), (500, "NAME_LEAST")):
+        for width, least in ((1400, lambda tree: tree.NAME_FLOOR),
+                             (500, lambda tree: tree._name_least())):
             with self.subTest(width=width):
                 tree = self._tree()
                 tree.resize(width, 600)
                 tree.show()
                 self.app.processEvents()
                 tree.set_column_widths((20, 5, 5, 5, 5))
-                self.assertGreaterEqual(tree.columnWidth(0), getattr(tree, least))
+                self.assertGreaterEqual(tree.columnWidth(0), least(tree))
 
     def test_si_no_caben_las_columnas_el_arbol_se_desplaza(self):
         """Antes se recortaba la última columna en silencio. Con el nombre y

@@ -531,10 +531,11 @@ class SensorTree(QTreeWidget):
         self._preferred_widths: tuple[int, ...] = ()
         self._applying_widths = False
         # What the name and each figure ask for, the widest figure of each
-        # column, and how wide the tree was when a column was last dragged.
+        # column, and how wide the tree was when a column was last dragged,
+        # with the widths it left.
         self._wished: list[int] = []
         self._figure_widths = [0] * self.VALUE_COLUMNS
-        self._dragged_in: Optional[int] = None
+        self._dragged: Optional[tuple[int, list[int]]] = None
         self._curves_on = True
         self.curves_fit = True
         self._filtro = ""
@@ -631,7 +632,7 @@ class SensorTree(QTreeWidget):
 
     def reset_column_widths(self) -> None:
         self._preferred_widths = ()
-        self._dragged_in = None
+        self._dragged = None
         self._autosize_columns()
         self.columnsResized.emit(())
 
@@ -640,7 +641,7 @@ class SensorTree(QTreeWidget):
     # least the name keeps, and the room between two figures. Each figure is
     # painted over its cell's left padding (`RowDelegate`), so that room is
     # between the figures and not also inside each cell.
-    NAME_LEAST = 100
+    NAME_CHARACTERS = 6
     TIGHT_GAP = 12
     # The icon and the padding around a name, its indentation aside.
     NAME_EXTRAS = 46
@@ -755,29 +756,40 @@ class SensorTree(QTreeWidget):
         super().showEvent(event)
         self._repartir_sobrante()
 
+    def _name_least(self) -> int:
+        """The least a name can be told by: its icon, its indentation and
+        `NAME_CHARACTERS` of the letter it has."""
+        return (2 * self.indentation() + self.NAME_EXTRAS + self.NAME_CHARACTERS
+                * QFontMetrics(self._label_font).averageCharWidth())
+
     def _repartir_sobrante(self) -> None:
         """Fit the columns in the room there is, each as wide as it asks
         (`_wished`) while they all fit, the curve up to the edge.
 
         In a window too narrow for that, so that no figure is left out of
         sight: the name gives way first, down to `NAME_FLOOR`; then the
-        curve goes; then the figures stand closer, `TIGHT_GAP` apart. Widths
-        dragged in a window this narrow stay as they were left.
+        curve goes; then the figures stand closer, `TIGHT_GAP` apart. A name
+        is never cut to where it can't be told (`_name_least`): with a large
+        letter in a small window the side bar comes back instead. Widths
+        dragged stay as they were left while the window keeps its size.
         """
         if self._applying_widths or not self.isVisible() or not self._wished:
             return
         room = self.viewport().width()
-        name, *figures = self._wished
+        tight = [width + self.TIGHT_GAP for width in self._figure_widths]
+        dragged = self._dragged is not None and self._dragged[0] == room
+        name, *figures = self._dragged[1] if dragged else self._wished
+        if dragged:
+            figures = [max(width, least) for width, least in zip(figures, tight)]
         left = room - sum(figures) - self.TREND_WIDTH - self.TREND_MARGIN
-        dragged = self._dragged_in is not None and room >= self._dragged_in
-        curves = left >= (name if dragged else min(name, self.NAME_FLOOR))
+        least_name = min(name, self._name_least())
+        curves = left >= (name if dragged else min(name, max(self.NAME_FLOOR, least_name)))
         if curves and self._curves_on:
             name = min(name, left)
         elif not dragged and name + sum(figures) > room:
-            tight = [width + self.TIGHT_GAP for width in self._figure_widths]
             spare = max(0, room - name - sum(tight)) // len(tight)
             figures = [min(width, least + spare) for width, least in zip(figures, tight)]
-            name = max(self.NAME_LEAST, min(name, room - sum(figures)))
+            name = max(least_name, min(name, room - sum(figures)))
         shown = curves and self._curves_on
         self._applying_widths = True
         try:
@@ -817,7 +829,7 @@ class SensorTree(QTreeWidget):
                   for name in self.COLUMNS]
         figures = widest[1:1 + self.VALUE_COLUMNS]
 
-        stack =[self.topLevelItem(i) for i in range(self.topLevelItemCount())]
+        stack = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
         while stack:
             item = stack.pop()
             depth = 0
@@ -859,9 +871,13 @@ class SensorTree(QTreeWidget):
         if (self._applying_widths or not self.isVisible()
                 or index >= self.TREND_COLUMN):
             return
-        self._preferred_widths = self.column_widths()
-        self._wished = list(self._preferred_widths[:self.TREND_COLUMN])
-        self._dragged_in = self.viewport().width()
+        # What is kept is the one dragged: a narrow window may have the others
+        # squeezed, and they would stay so in a large one.
+        shown = self.column_widths()
+        self._wished = [shown[column] if column == index or column >= len(self._wished)
+                        else self._wished[column] for column in range(self.TREND_COLUMN)]
+        self._preferred_widths = (*self._wished, shown[self.TREND_COLUMN])
+        self._dragged = (self.viewport().width(), list(shown[:self.TREND_COLUMN]))
         self.columnsResized.emit(self._preferred_widths)
 
     # -- ordenar ------------------------------------------------------------

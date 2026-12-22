@@ -181,7 +181,28 @@ class TestInANarrowWindow(OnSensores):
                 tree = self.tree(self.with_figures(self.SMALL, dump, sensor_pinned=()))
                 self.assertEqual(self.cut(tree), [])
                 self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
-                self.assertGreaterEqual(tree.columnWidth(0), tree.NAME_LEAST)
+                self.assertGreaterEqual(tree.columnWidth(0), tree._name_least())
+
+    def test_a_name_can_be_told_with_any_letter(self):
+        """With a large one the least it kept was its icon and its
+        indentation: every sensor read «T…» or «P…»."""
+        from PySide6.QtGui import QFontMetrics
+        from silux.ui import theme
+        self.addCleanup(theme.apply, self.app, "dark", "normal")
+        for density in ("normal", "spacious"):
+            for letter in ("grande", "mayor", "máximo"):
+                with self.subTest(density=density, letter=letter):
+                    theme.apply(self.app, "dark", density, letter)
+                    tree = self.tree(self.with_figures(
+                        self.SMALL, density=density, font_scale=letter, sensor_pinned=()))
+                    metrics = QFontMetrics(tree._label_font)
+                    room = tree.columnWidth(0) - 2 * tree.indentation() - tree.NAME_EXTRAS
+                    self.assertGreaterEqual(room, metrics.horizontalAdvance("Contr"))
+                    # Where not all fits, the side bar reaches the rest.
+                    last = (tree.columnViewportPosition(tree.VALUE_COLUMNS)
+                            + tree.columnWidth(tree.VALUE_COLUMNS))
+                    self.assertGreaterEqual(tree.horizontalScrollBar().maximum(),
+                                            last - tree.viewport().width())
 
     def test_a_device_s_name_has_the_whole_row(self):
         """Its figures' cells are empty: cut, its warning went with it."""
@@ -214,6 +235,28 @@ class TestInANarrowWindow(OnSensores):
         window._on_sample(dataclasses.replace(self.snapshot))
         self.app.processEvents()
         self.assertEqual(tree.columnWidth(0), 300)
+
+    def test_dragged_it_stays_when_the_tree_is_built_again(self):
+        """A fan that stops moves to another branch: the other columns went
+        back to their natural width and the average out of sight."""
+        window = self.with_figures(self.SMALL)
+        tree = self.tree(window)
+        tree.header().resizeSection(0, 130)
+        self.app.processEvents()
+        window.monitor_page._structure = ()
+        window._on_sample(dataclasses.replace(self.snapshot))
+        self.app.processEvents()
+        self.assertEqual(tree.columnWidth(0), 130)
+        self.assertEqual(self.cut(tree), [])
+        self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
+
+    def test_only_the_column_dragged_is_kept(self):
+        """The others were squeezed by the window, not by anyone."""
+        saved = (339, 209, 134, 134, 134, 420)
+        window = self.with_figures(self.SMALL, sensor_columns=saved)
+        self.tree(window).header().resizeSection(0, 200)
+        self.app.processEvents()
+        self.assertEqual(tuple(window.prefs.sensor_columns)[:5], (200, 209, 134, 134, 134))
 
     def test_the_name_gives_way_before_the_curve(self):
         window = self.with_figures((1100, 700))
