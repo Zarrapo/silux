@@ -70,6 +70,7 @@ versions in Spanish.
 - If you closed Silux while a reading was taking its time (right after opening it on a busy computer, or with the password window open), it could crash and lose the window's size, the last few minutes of the history and the end of a recording. Now it closes cleanly and saves everything
 - While a new version was downloading, folding the sidebar or changing the theme, the language or the text size made "Update" available again, and it could be downloaded twice. Now it stays on "Downloading…" until it's done
 - The links on "About Silux" can be reached with the keyboard too: Tab goes straight to each one and Enter opens it
+- "About Silux" is clearer about what the helper that runs as administrator reads, whose logos Silux carries and when it goes on the network, including to download a new version when you ask for one
 - Home says how much space isn't mounted ("4.8 TB free · 2.5 TB unmounted · 9.5 TB across 5 drives"), so it doesn't look taken
 - The text under the big figures is no longer cut short ("no drive reports its tem…") on a small or scaled screen: it goes on two lines. On Graphics, the bars' names stay on one line when there's room
 - Graphics: if a connected display is asleep or turned off, the note now says so. It used to say the system "sends it no picture", which looked like a fault
