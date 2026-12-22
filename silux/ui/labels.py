@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QWidget
 
 from .. import render
@@ -34,3 +35,14 @@ class Label(QLabel):
 
     def painted_text(self) -> str:
         return super().text()
+
+    def focusInEvent(self, event) -> None:  # noqa: N802
+        """With links the keyboard reaches, Tab goes straight to the first
+        one: Qt first stops at the label with none marked, and Enter there
+        does nothing."""
+        super().focusInEvent(event)
+        forward = event.reason() == Qt.FocusReason.TabFocusReason
+        if (self.textInteractionFlags() & Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+                and (forward or event.reason() == Qt.FocusReason.BacktabFocusReason)
+                and "<a " in self._given):
+            self.focusNextPrevChild(forward)
