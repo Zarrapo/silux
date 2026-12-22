@@ -99,6 +99,7 @@ versions in Spanish.
 - Report: with the disk full or read-only, the reason why the raw data is missing no longer includes your home folder's name
 - Performance: when the window gets bigger, or you change the theme or the language, what you chose for the tests (threads, length, folder, profile, size, whether it writes…) stays as it was. It used to go back to the defaults, so a different test was run
 - Sensors: with the window frozen (the space bar), minimums, maximums and the CSV recording keep going. Whatever happened in the meantime used to be lost
+- Home: hovering a tile whose click opens the history no longer says "Go to CPU", but what the click does
 
 ## 2026.12.19 (2026-12-19)
 
