@@ -57,6 +57,9 @@ NAV = {
     "nav.sensors": '<path d="M2.5 10H6 L8 5 L11.5 15 L13.5 10 H17.5"/>',
     "nav.settings": ('<path d="M3 6H10.5 M15.5 6H17 M3 14H4.5 M9.5 14H17"/>'
                      '<circle cx="13" cy="6" r="2.2"/><circle cx="7" cy="14" r="2.2"/>'),
+    # Prototype (interfaz 1.7b, option A): an «i» in a circle.
+    "nav.about": ('<circle cx="10" cy="10" r="7"/><path d="M10 9V14"/>'
+                  '<circle cx="10" cy="6.3" r="0.9"/>'),
 }
 
 

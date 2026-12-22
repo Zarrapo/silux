@@ -106,7 +106,7 @@ from .pages.storage import StoragePage
 from .pages.system import SystemPage
 from .sampler import Sampler
 from .theme import ui_font
-from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, Sparkline
+from .widgets import Button, ElidingComboBox, ElidingLabel, Glide, ScrollPage, Sparkline
 
 # (etiqueta, ¿implementada?)
 # El orden va de arriba abajo por el equipo (procesador, cachés, placa, memoria,
@@ -130,6 +130,8 @@ SECTIONS = (
     ("nav.benchmark", True),
     ("nav.sensors", True),
     ("nav.settings", True),
+    # Prototype (interfaz 1.7b, option A): the last entry of the bar.
+    ("nav.about", True),
 )
 
 # Below this width, with the letter at the density's own size, the sidebar is
@@ -386,6 +388,24 @@ class _TareaDeRed(QObject):
             self.done.emit(resultado, error)
         except RuntimeError:
             pass                                       # the window closed meanwhile
+
+
+class AboutPage(ScrollPage):
+    """Prototype (interfaz 1.7b, option A): «About Silux» as a page of its
+    own, the last entry of the sidebar. It holds Settings' about card."""
+
+    def __init__(self, card: QWidget) -> None:
+        super().__init__()
+        m = theme.METRICS
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        root = QWidget()
+        root.setObjectName("Root")
+        self.setWidget(root)
+        column = QVBoxLayout(root)
+        column.setContentsMargins(m.page_margin, m.page_margin, m.page_margin, m.page_margin)
+        column.addWidget(card)
+        column.addStretch(1)
 
 
 class MainWindow(QMainWindow):
@@ -660,6 +680,8 @@ class MainWindow(QMainWindow):
         self._pintar_version_nueva()
         self.settings_page.relaunch_requested.connect(self._relaunch)
         self.settings_page.welcome_requested.connect(self.show_welcome)
+        self.settings_page.whats_new_requested.connect(self.show_whats_new)
+        self.about_page = AboutPage(self.settings_page.about_card)
         self.settings_page.repoint_shortcuts()
         self.settings_page.elevation_requested.connect(self._on_elevation_requested)
         self.settings_page.explain_requested.connect(self._explicar_permisos)
@@ -676,7 +698,7 @@ class MainWindow(QMainWindow):
                      self.memory_page, self.graphics_page, self.storage_page,
                      self.network_page, self.devices_page, self.battery_page,
                      self.system_page, self.benchmarks_page,
-                     self.monitor_page, self.settings_page):
+                     self.monitor_page, self.settings_page, self.about_page):
             self.stack.addWidget(page)
         self._atrasadas: set = set()
         self.stack.currentChanged.connect(self._poner_al_dia)
@@ -818,8 +840,9 @@ class MainWindow(QMainWindow):
         self.nav_toggle.clicked.connect(self._toggle_nav)
         cabecera.addWidget(self.nav_toggle, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        # At the foot, from the top: one notice (a new version, else asking
-        # for this version's report), «Comunidad», and the version.
+        # At the foot, from the top: a new version's button and the ask for
+        # this version's report together, each when it applies, and the
+        # coffee last, at the very bottom (the author's decision).
         column.addLayout(cabecera)
         column.addWidget(self.nav, 1)
         # The new version's notice leads to Settings, where it is installed.
@@ -828,12 +851,11 @@ class MainWindow(QMainWindow):
         self.update_button.clicked.connect(self.show_updates)
         column.addWidget(self.update_button)
         lado_pie = max(12, m.small_pt + 5)
-        # Above the report's notice, a line that is always there: it opens
+        # Under the report's notice, a line that is always there: it opens
         # the author's Ko-fi in the browser, and nothing else.
         self.coffee_button = self._foot_button("coffee", lado_pie)
         self.coffee_button.setText(_("sidebar.coffee"))
         self.coffee_button.clicked.connect(self._open_coffee)
-        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.report_notice = QWidget()
         notice_row = QHBoxLayout(self.report_notice)
         notice_row.setContentsMargins(0, 0, 0, 0)
@@ -864,13 +886,23 @@ class MainWindow(QMainWindow):
         notice_row.addWidget(self.report_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         notice_row.addWidget(self.coffee_icon, 1, Qt.AlignmentFlag.AlignHCenter)
         column.addWidget(self.report_notice)
+        # The coffee stays at the foot, the last line (the author's decision);
+        # the community and the version go to «About Silux».
+        column.addWidget(self.coffee_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.community_button = self._foot_button("community", lado_pie)
         self.community_button.setText(_("sidebar.community"))
         self.community_button.clicked.connect(self._open_community)
-        column.addWidget(self.community_button, 0, Qt.AlignmentFlag.AlignLeft)
         self._nav_column = column
-        column.addWidget(version)
-        column.addWidget(self.build_label)
+        # Prototype (interfaz 1.7b): the community and the version go to
+        # «About Silux»; here they wait in a hidden holder, where the folding
+        # code that shows and hides them can't turn them into windows of
+        # their own.
+        self._old_foot = QWidget(panel)
+        old = QVBoxLayout(self._old_foot)
+        for widget in (self.community_button, version, self.build_label):
+            old.addWidget(widget)
+        self._old_foot.hide()
+        self._add_about_entry(column, lado_pie)
         self.nav_panel = panel
         self.set_nav_folded(self.prefs.nav_folded)
         self._pintar_version_nueva()
@@ -887,6 +919,10 @@ class MainWindow(QMainWindow):
             button.setIconSize(QSize(side, side))
             button.setIcon(icons.foot_icon(icon, self._palette.muted, side))
         return button
+
+    def _add_about_entry(self, column, side: int) -> None:
+        """Prototype (interfaz 1.7b): the way to «About Silux» at the bar's
+        foot. Each option being tried puts its own."""
 
     def _open_community(self) -> None:
         from .pages.settings import COMMUNITY_URL
@@ -948,10 +984,11 @@ class MainWindow(QMainWindow):
         self._whats_new = None
 
     def _paint_foot(self) -> None:
-        """One notice at a time, the new version's first; folded, icons."""
+        """The new version's button and the report's ask, both when both
+        apply (the author's decision); folded, icons. In a low window the
+        ask gives way first (`_fit_report_ask`), down to its icon."""
         folded = self._nav_delegate.folded
-        asking = (self.prefs.report_pending == __version__
-                  and not self.update_button.isVisibleTo(self.nav_panel))
+        asking = self.prefs.report_pending == __version__
         self.report_notice.setVisible(asking)
         self.report_ask.setVisible(not folded)
         self.report_dismiss.setVisible(not folded)
@@ -1941,10 +1978,11 @@ class MainWindow(QMainWindow):
         text = None
         if nueva is not None:
             text = _("updates.button").format(version=render.version(nueva.version_text))
-            # Folded, an arrow that says the rest when the pointer is on it.
+            # In the bar, two words that fit its width on one line («Actualizar
+            # a 2026.12.24» took two); folded, an arrow. The version, on hover.
             folded = self._nav_delegate.folded
-            self.update_button.setText("↑" if folded else text)
-            self.update_button.setToolTip(text if folded else "")
+            self.update_button.setText("↑" if folded else _("updates.button.short"))
+            self.update_button.setToolTip(text)
         self.update_button.setVisible(nueva is not None)
         if hasattr(self, "report_notice"):
             self._paint_foot()
@@ -3164,6 +3202,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.page and (motivo := seccion_que_falta(window, args.page)):
             print(motivo, file=sys.stderr)
             return 2
+        # Prototype (interfaz 1.7b), to look at: a new version found, as the
+        # check would leave it, so its notice at the bar's foot shows.
+        if fake := os.environ.get("SILUX_PROTO_NEW_VERSION"):
+            import types
+            window._version_nueva = types.SimpleNamespace(version_text=fake)
+            window._pintar_version_nueva()
         # Una sola pasada de eventos no basta: los layouts anidados dentro del
         # área de desplazamiento necesitan asentarse antes de grabar.
         QTimer.singleShot(400, app.quit)

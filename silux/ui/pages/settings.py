@@ -486,6 +486,8 @@ class SettingsPage(ScrollPage):
     # Silux was moved to ~/AppImages: open it from there and close this one.
     relaunch_requested = Signal(str)
     welcome_requested = Signal()
+    # Prototype (interfaz 1.7b): «What's new», from «About Silux».
+    whats_new_requested = Signal()
 
     def __init__(self, prefs: Preferences, palette: Optional[Palette] = None, parent=None):
         super().__init__(parent)
@@ -532,7 +534,11 @@ class SettingsPage(ScrollPage):
         layout.addWidget(self._build_desktop())
         layout.addWidget(self._build_share())
         layout.addWidget(self._build_updates())
-        layout.addWidget(self._build_about())
+        # Prototype (interfaz 1.7b): «About Silux» leaves Settings; the window
+        # puts this card where the option being tried wants it. Here stay
+        # what is a setting: where they're saved and «Restablecer».
+        self.about_card = self._build_about()
+        layout.addWidget(self._build_reset())
         layout.addStretch(1)
         self._igualar_controles()
 
@@ -972,7 +978,9 @@ class SettingsPage(ScrollPage):
         self.update_install_row.setVisible(text is not None)
 
     def show_updates(self) -> None:
-        """Scroll down to the updates group, its top at the page's top."""
+        """Scroll down to the updates group, its top at the page's top, or as
+        far as the page goes: near its end, the whole group in view lower
+        down (the scroll bar clamps the value)."""
         top = self.updates_card.mapTo(self.widget(), QPoint(0, 0)).y()
         self.verticalScrollBar().setValue(top - theme.METRICS.page_margin)
 
@@ -989,6 +997,25 @@ class SettingsPage(ScrollPage):
         lema.setObjectName("Subhead")
         lema.setWordWrap(True)
         card.body.addWidget(lema)
+        # Prototype (interfaz 1.7b): what was at the sidebar's foot, here: the
+        # build to copy, «What's new», the coffee and the community.
+        from ... import build_id
+        if build_id():
+            build = QLabel(build_id())
+            build.setObjectName("Muted")
+            build.setToolTip(_("app.build.tip"))
+            build.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            card.body.addWidget(build)
+        enlaces = QHBoxLayout()
+        enlaces.setSpacing(8)
+        # The community has its own block below, with its link; the coffee
+        # stays at the sidebar's foot (the author's decision).
+        for texto, accion in ((_("sidebar.version.tip"), self.whats_new_requested.emit),):
+            boton = Button(texto)
+            boton.clicked.connect(accion)
+            enlaces.addWidget(boton)
+        enlaces.addStretch(1)
+        card.body.addLayout(enlaces)
         # The two things that go on the network, both asked for or switched off.
         self.network_note = QLabel(_("about.network"))
         self.network_note.setObjectName("Muted")
@@ -1043,11 +1070,16 @@ class SettingsPage(ScrollPage):
         avisos.addWidget(self.notices_button)
         avisos.addStretch(1)
         card.body.addLayout(avisos)
+        return card
 
+    def _build_reset(self) -> Card:
+        """Prototype (interfaz 1.7b): where the settings are saved, and the
+        button that undoes them, which stay in Settings."""
+        card = Card(_("settings.reset.do"))
         path = QLabel(_("settings.savedat").format(ruta=render.home_path(config_path())))
         path.setObjectName("Muted")
         path.setWordWrap(True)
-        path.setFont(ui_font(m.small_pt))
+        path.setFont(ui_font(theme.METRICS.small_pt))
         path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         card.body.addWidget(path)
 
@@ -1059,6 +1091,9 @@ class SettingsPage(ScrollPage):
         abajo.addWidget(reset)
         card.body.addLayout(abajo)
         return card
+
+    def _open_coffee(self) -> None:
+        system_env.open_path(COFFEE_URL)
 
     def _ver_avisos(self) -> None:
         if self._dialogo_avisos is None:
@@ -1091,8 +1126,10 @@ class SettingsPage(ScrollPage):
 
     def _gracias(self, nombres: tuple[str, ...]) -> QWidget:
         """Who sends reports, by name, with their permission (db.thanks)."""
+        # Plain text, separated by commas: badges made them look like tags
+        # (the author's decision, interfaz 1.7b).
         caja, self.thanks_names = self._names(_("about.thanks"), nombres,
-                                              _("about.thanks.why"))
+                                              _("about.thanks.why"), plain=True)
         return caja
 
     def _donors(self, names: tuple[str, ...]) -> QWidget:
@@ -1104,7 +1141,7 @@ class SettingsPage(ScrollPage):
         return box
 
     def _names(self, title: str, names: tuple[str, ...], why: str,
-               rich: bool = False) -> tuple[QWidget, ChipRow]:
+               rich: bool = False, plain: bool = False) -> tuple[QWidget, QWidget]:
         m = theme.METRICS
         caja = QWidget()
         columna = QVBoxLayout(caja)
@@ -1114,9 +1151,14 @@ class SettingsPage(ScrollPage):
         encabezado.setObjectName("ColumnTitle")
         columna.addWidget(encabezado)
         columna.addSpacing(2)
-        # Each name in its badge, in the accent, as the chips of a part.
-        chips = ChipRow()
-        chips.set_chips(names, loud=True)
+        if plain:
+            chips = QLabel(", ".join(names))
+            chips.setWordWrap(True)
+            chips.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        else:
+            # Each name in its badge, in the accent, as the chips of a part.
+            chips = ChipRow()
+            chips.set_chips(names, loud=True)
         columna.addWidget(chips)
         porque = QLabel(why)
         porque.setObjectName("Muted")
