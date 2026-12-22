@@ -108,6 +108,7 @@ que hace falta.
 - Rendimiento: al agrandar la ventana, o al cambiar el tema o el idioma, lo que elegiste para las pruebas (hilos, duración, carpeta, perfil, tamaño, si escribe o no…) se queda como estaba. Antes volvía a los valores de fábrica, y se lanzaba otra prueba distinta
 - Sensores: con la ventana congelada (tecla Espacio), los mínimos, los máximos y la grabación a CSV siguen contando. Antes se perdía lo que pasara mientras tanto
 - Inicio: al pasar el ratón por una ficha cuyo clic abre el historial, ya no dice «Ir a CPU», sino lo que hace
+- Al cambiar de idioma cambian también los avisos. Algunos seguían en el idioma anterior hasta cerrar Silux
 
 ## 2026.12.19 (2026-12-19)
 

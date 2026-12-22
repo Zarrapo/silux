@@ -100,6 +100,7 @@ versions in Spanish.
 - Performance: when the window gets bigger, or you change the theme or the language, what you chose for the tests (threads, length, folder, profile, size, whether it writes…) stays as it was. It used to go back to the defaults, so a different test was run
 - Sensors: with the window frozen (the space bar), minimums, maximums and the CSV recording keep going. Whatever happened in the meantime used to be lost
 - Home: hovering a tile whose click opens the history no longer says "Go to CPU", but what the click does
+- Changing the language changes the notices too. Some stayed in the previous one until you closed Silux
 
 ## 2026.12.19 (2026-12-19)
 
