@@ -570,7 +570,7 @@ Esta distribución no declara versión ni variante.
 - Sesión: wayland
 - Shell: fish
 - Gráficos: NVIDIA 620.73.04
-- Kernel contaminado: un módulo de fuera del kernel (nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm)
+- Kernel contaminado: módulos de fuera del kernel: nvidia, nvidia_drm, nvidia_modeset, nvidia_uvm
 
 ### Actividad
 
