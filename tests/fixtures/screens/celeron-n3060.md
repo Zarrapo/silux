@@ -227,7 +227,7 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
 * Sin OpenCL: no hay ningún driver instalado.
@@ -599,7 +599,7 @@ Sensores: 21 en 5 dispositivos
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
 - `cpu.clocks.max_turbo_hz` (este equipo no lo expone): Este procesador no publica su frecuencia máxima de fábrica.
-- `gpus.apis.opencl` (este equipo no lo expone): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Esta placa no expone el SMBus, el bus por el que se leen los chips SPD.
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.

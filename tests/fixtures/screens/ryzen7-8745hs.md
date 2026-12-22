@@ -283,7 +283,7 @@ Sin medir todavía.
 
 Integrada en el Ryzen 7 8745HS · 12 unidades de cómputo · usa la RAM del sistema
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin OpenCL: no hay ningún driver instalado.
 
@@ -762,7 +762,7 @@ Sensores: 58 en 6 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.opencl` (este equipo no lo expone): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `disks.health` (requiere permisos de administrador): El diagnóstico de los discos lo guarda cada unidad en sus propios contadores.
 - `cpu.power` (requiere permisos de administrador): El consumo del procesador se lee con permisos de administrador.

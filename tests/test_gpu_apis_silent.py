@@ -11,6 +11,7 @@ from unittest import mock
 
 from silux import gpuapi, sysroot
 from silux.i18n import _
+from silux.model import Need
 from tests.test_equipos import EQUIPOS, shared_snapshot
 
 
@@ -220,19 +221,96 @@ class TestWhatNobodyExpectsIsFolded(unittest.TestCase):
         (Gentoo); on NixOS, whose package Silux doesn't know, without one."""
         boxed, grey = self.shown("i7-10700f")
         self.assertNotIn("OpenCL", boxed)
-        self.assertIn(f'{_("deps.graphics.opencl")} '
+        self.assertIn(f'{_("deps.graphics.loader").format(api="OpenCL")} '
                       + _("deps.hint").format(paquete="dev-libs/opencl-icd-loader"), grey)
         boxed, grey = self.shown("ryzen9-7950x")
         self.assertNotIn("OpenCL", boxed)
-        self.assertIn(_("deps.graphics.opencl"), grey)
+        self.assertIn(_("deps.graphics.loader").format(api="OpenCL"), grey)
         self.assertNotIn("ocl-icd", grey)
         self.assertNotIn(_("prov.apis.noopencl"), grey)
 
-    def test_the_terminal_says_it_too(self):
-        from silux import cli
+    def test_only_what_cant_is_the_hardwares(self):
+        """«Este equipo no lo expone: no hay ningún driver instalado» blamed a
+        GeForce for a driver nobody installed."""
+        for dump, path, need in (
+                ("ryzen5-4600h", "gpus.apis.opencl", Need.DRIVER),
+                ("ryzen7-5800x", "gpus.apis.vaapi", Need.DRIVER),
+                ("qemu-kvm-virtio", "gpus.apis.opencl", Need.DRIVER),
+                ("qemu-kvm-virtio", "gpus.apis.vaapi", Need.HARDWARE),
+                ("qemu-kvm-virtio", "gpus.apis.vulkan", Need.HARDWARE)):
+            with self.subTest(dump=dump, path=path):
+                note = self.notes(dump)[path]
+                self.assertEqual((note.need, note.title),
+                                 (need, _("prov.apis.absent.title")))
 
-        text = cli.dump(shared_snapshot(EQUIPOS / "athlon-ii-x2-250u"), cli.Style(enabled=False))
-        self.assertIn(_("prov.apis.noopencl"), " ".join(text.split()))
+    def test_the_terminal_and_the_report_say_it_too(self):
+        from silux import cli, report
+
+        snapshot = shared_snapshot(EQUIPOS / "ryzen5-4600h")
+        title = _("prov.apis.absent.title")
+        text = " ".join(cli.dump(snapshot, cli.Style(enabled=False)).split())
+        self.assertIn(f'({title}) {_("prov.apis.noopencl")}', text)
+        self.assertIn(f"- `gpus.apis.opencl` ({title[:1].lower()}{title[1:]}): "
+                      f'{_("prov.apis.noopencl")}', report.build(snapshot))
+
+
+# A server's management card: its driver, `ast`, only puts out a picture and
+# registers no render node.
+ASPEED = {"vendor": "ASPEED", "name": "ASPEED Graphics Family", "driver": "ast",
+          "drm_node": "card7", "pci_slot": "0000:c7:00.0", "integrated": False}
+# A hypervisor's screen beside a card passed through.
+QXL = {"vendor": "Red Hat", "name": "QXL", "driver": "qxl", "virtual": True,
+       "drm_node": "card7", "pci_slot": "0000:00:01.0"}
+# No driver has taken it: no DRM node.
+UNBOUND = {"vendor": "NVIDIA", "name": "GA107M", "driver": None,
+           "pci_slot": "0000:c7:00.0", "integrated": False}
+
+
+class TestACardNoLibraryUses(unittest.TestCase):
+    """No dump has these cards: added to a real machine's, as its DRM
+    provider would list them."""
+
+    def notes(self, dump, added, alone=False):
+        from silux import volcado
+        from silux.collector import Collector
+        from silux.providers.drm import DrmGpus
+
+        real = DrmGpus.collect
+
+        def with_it(provider, draft):
+            real(provider, draft)
+            if alone:
+                draft.gpus.clear()
+            draft.gpus.append(dict(added))
+
+        with volcado.mounted(EQUIPOS / dump), mock.patch.object(DrmGpus, "collect", with_it):
+            collector = Collector()
+            try:
+                return {n.path: n for n in collector.snapshot().notes
+                        if n.path.startswith("gpus.apis")}
+            finally:
+                collector.close()
+
+    def test_beside_a_geforce_va_api_isnt_expected_for_it(self):
+        for card in (ASPEED, QXL, UNBOUND):
+            with self.subTest(driver=card["driver"]):
+                notes = self.notes("ryzen7-5800x", card)
+                self.assertNotIn("gpus.apis.failed", notes)
+                self.assertEqual(notes["gpus.apis.vaapi"].need, Need.DRIVER)
+                self.assertIn(_("prov.apis.novaapi.nvidia"), notes["gpus.apis.vaapi"].message)
+
+    def test_beside_an_intel_it_still_is(self):
+        for card in (ASPEED, UNBOUND):
+            with self.subTest(driver=card["driver"]):
+                notes = self.notes("i5-10400-b560m", card)
+                self.assertIn("vaapi=initialize", notes["gpus.apis.failed"].detail)
+
+    def test_alone_no_vulkan_is_no_notice(self):
+        for card, need in ((ASPEED, Need.HARDWARE), (UNBOUND, Need.DRIVER)):
+            with self.subTest(driver=card["driver"]):
+                notes = self.notes("i5-10400-b560m", card, alone=True)
+                self.assertNotIn("gpus.apis.failed", notes)
+                self.assertEqual(notes["gpus.apis.vulkan"].need, need)
 
 
 if __name__ == "__main__":

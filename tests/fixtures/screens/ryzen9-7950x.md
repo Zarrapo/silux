@@ -339,7 +339,7 @@ Gigabyte · 24 GiB GDDR6 · PCIe 4.0 × 16
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en hwdata (Debian, Ubuntu, Fedora, Arch), sys-apps/hwdata (Gentoo). Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin OpenCL: falta la biblioteca que carga sus drivers.
 

@@ -232,7 +232,7 @@ Integrada en el Custom APU 0405 · 8 unidades de cómputo · usa la RAM del sist
 > Su telemetría viene en una versión (2.4) que Silux aún no lee.
 > Faltan por ahí los motivos de recorte, los voltajes y las temperaturas de los reguladores. El formato cambió de posiciones y leerlo con las de la versión anterior daría cifras creíbles y equivocadas, así que se prefiere no enseñarlas. La versión sale en el informe: con un volcado de un equipo como este se puede añadir.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin OpenCL: no hay ningún driver instalado.
 
@@ -673,7 +673,7 @@ Sensores: 44 en 8 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.opencl` (este equipo no lo expone): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Hay un chip SPD registrado, pero ningún driver lo ha leído.
 - `gpus.0.metrics` (esta versión no lo conoce todavía): Su telemetría viene en una versión (2.4) que Silux aún no lee.

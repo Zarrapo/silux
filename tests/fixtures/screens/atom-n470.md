@@ -236,10 +236,10 @@ Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo q
 > Falta pnp.ids: cada monitor sale con el código de su fabricante.
 > Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Esta gráfica va dentro del procesador y no tiene sensor de temperatura propio.
-* El uso de su motor de vídeo.
+* Esta gráfica no publica cuánto se usa su motor de vídeo.
 * Sin OpenCL: no hay ningún driver instalado.
 
 - Uso: (necesita permisos)
@@ -567,7 +567,7 @@ Sensores: 12 en 3 dispositivos
 **Datos que faltan:**
 
 - `cpu.clocks.bus_hz` (este equipo no lo expone): Este equipo no publica su reloj de referencia (BCLK).
-- `gpus.apis.opencl` (este equipo no lo expone): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `gpus.apis.failed` (bibliotecas gráficas que no contestaron): Algunas bibliotecas gráficas no contestan: VA-API. (vaapi=initialize; vaapi: libva info: Found init function __vaDriverInit_1_22 | libva error: /usr/lib/x86_64-linux-gnu/dri/i965_drv_video.so init failed | libva info: va_openDriver() returns -1)
 - `gpus.packages.pnpids` (falta un paquete del sistema): Falta pnp.ids: cada monitor sale con el código de su fabricante. Viene en el paquete hwdata. Es un código de tres letras («GSM», «DEL»); con pnp.ids sale su nombre.
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.

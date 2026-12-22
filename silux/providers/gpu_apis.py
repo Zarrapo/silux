@@ -15,6 +15,7 @@ which is usually fuller, with whoever built the card.
 from __future__ import annotations
 
 import dataclasses
+import glob
 import os
 import re
 from typing import Optional
@@ -106,9 +107,9 @@ class GpuApis(Provider):
         drivers_said = drivers_said or {}
         said, names, failing = [], [], {}
         if no_vulkan and "vulkan" not in failed:
-            if all(gpu.get("virtual") for gpu in draft.gpus):
-                draft.note("gpus.apis.vulkan", Need.HARDWARE, _("prov.apis.novulkan"),
-                           key="prov.apis.novulkan")
+            if "vulkan" not in expected_libraries(draft.gpus):
+                draft.note("gpus.apis.vulkan", _why_not(draft.gpus), _("prov.apis.novulkan"),
+                           key="prov.apis.novulkan", title=_("prov.apis.absent.title"))
             else:
                 said.append(_("prov.apis.novulkan"))
                 names.append("Vulkan")
@@ -116,14 +117,15 @@ class GpuApis(Provider):
             if api not in API_NAMES or step not in API_STEPS:
                 continue
             if absent := _not_expected(draft.gpus, api, step, drivers_said.get(api) or ""):
-                key, message = absent
-                detail = _silent_detail({api: step}, drivers_said)
+                key, need, message = absent
+                more = {"key": key, "title": _("prov.apis.absent.title"),
+                        "detail": _silent_detail({api: step}, drivers_said)}
                 # Whole paths: each note's name in the terminal is checked by
                 # the paths written here.
                 if api == "opencl":
-                    draft.note("gpus.apis.opencl", Need.HARDWARE, message, key=key, detail=detail)
+                    draft.note("gpus.apis.opencl", need, message, **more)
                 else:
-                    draft.note("gpus.apis.vaapi", Need.HARDWARE, message, key=key, detail=detail)
+                    draft.note("gpus.apis.vaapi", need, message, **more)
                 continue
             said.append(_("prov.apis.failed.one").format(
                 api=API_NAMES[api], step=_(API_STEPS[step])))
@@ -288,29 +290,62 @@ def _silent_detail(failed: dict, drivers_said: dict) -> str:
         f"; {api}: {drivers_said[api]}" for api in failed if drivers_said.get(api))
 
 
-def _not_expected(gpus: list[dict], api: str, step: str, said: str) -> Optional[tuple[str, str]]:
-    """The key and the sentence of a library nobody expects here, or None
-    where its silence is a fault worth a notice.
+def _renders(gpu: dict) -> bool:
+    """Whether a library has a card to use here: a real one whose driver
+    registers a render node, or on NVIDIA's own, which answers without it.
+    What only puts out a picture (a server's ASPEED) registers none, nor
+    does a card with no driver or kept for a virtual machine."""
+    if gpu.get("virtual"):
+        return False
+    if gpu.get("driver") == "nvidia":
+        return True
+    slot = gpu.get("pci_slot")
+    if not slot:
+        return bool(gpu.get("driver"))      # not on PCI: no node to look for
+    # The kernel's, not /dev's: a container may not have been given the node.
+    return bool(glob.glob(sysroot.path(f"/sys/bus/pci/devices/{slot}/drm/renderD*")))
 
-    - OpenCL with no driver: only compute programs use it. A driver that is
-      there and sees no card is a fault.
-    - VA-API on NVIDIA's own driver, which doesn't bring it: it comes apart,
-      in nvidia-vaapi-driver. libva says «Found init function» when it opened
-      a driver's file, so that one is installed and failed.
-    - VA-API on emulated cards alone.
 
-    With another card in the machine, that one's is expected."""
+def expected_libraries(gpus: list[dict]) -> frozenset[str]:
+    """Which graphics libraries this machine should have, by
+    `system_deps`'s name. OpenGL always, as Mesa draws it without a card;
+    Vulkan where some card renders; VA-API where one does on a driver other
+    than NVIDIA's, which doesn't bring it. Never OpenCL: only compute
+    programs use it. Without cards nothing is known, and they all are."""
+    expected = {"egl", "opengl"}
+    rendering = [gpu for gpu in gpus if _renders(gpu)]
+    if rendering or not gpus:
+        expected.add("vulkan")
+    if not gpus or any(gpu.get("driver") != "nvidia" for gpu in rendering):
+        expected.add("vaapi")
+    return frozenset(expected)
+
+
+def _why_not(gpus: list[dict]) -> Need:
+    """What a library nobody expects lacks: a driver for some card, or a card
+    that can (an emulated one, one that only puts out a picture)."""
+    can_t = all(gpu.get("drm_node") and not _renders(gpu) for gpu in gpus)
+    return Need.HARDWARE if can_t else Need.DRIVER
+
+
+def _not_expected(gpus: list[dict], api: str, step: str,
+                  said: str) -> Optional[tuple[str, Need, str]]:
+    """The key, the need and the sentence of a library nobody expects here
+    (`expected_libraries`), or None where its silence is a fault worth a
+    notice: an OpenCL driver that is there and sees no card, or
+    nvidia-vaapi-driver, which brings VA-API to NVIDIA's driver, installed
+    and failing. libva says «Found init function» once it opened a driver's
+    file."""
     if api == "opencl" and step in NO_OPENCL_STEPS:
-        return "prov.apis.noopencl", _("prov.apis.noopencl")
-    if api != "vaapi":
+        return "prov.apis.noopencl", Need.DRIVER, _("prov.apis.noopencl")
+    if api != "vaapi" or "vaapi" in expected_libraries(gpus):
         return None
-    if all(gpu.get("virtual") for gpu in gpus):
-        return "prov.apis.novaapi", _("prov.apis.novaapi").format(why=_(API_STEPS[step]))
-    if (all(gpu.get("driver") == "nvidia" for gpu in gpus) and step in ("library", "initialize")
-            and _VAAPI_DRIVER_OPENED not in said):
-        return "prov.apis.novaapi", _("prov.apis.novaapi").format(
-            why=_("prov.apis.novaapi.nvidia"))
-    return None
+    why = _(API_STEPS[step])
+    if any(gpu.get("driver") == "nvidia" for gpu in gpus):
+        if step not in ("library", "initialize") or _VAAPI_DRIVER_OPENED in said:
+            return None
+        why = _("prov.apis.novaapi.nvidia")
+    return "prov.apis.novaapi", _why_not(gpus), _("prov.apis.novaapi").format(why=why)
 
 
 # The maker a Vulkan driver library is for, by its file name.

@@ -325,7 +325,7 @@ Sin medir todavía.
 
 PowerColor · 16 GiB GDDR6 · PCIe 4.0 × 16 · principal
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin OpenCL: no hay ningún driver instalado.
 
@@ -459,7 +459,7 @@ Requiere permisos
 El uso de la gráfica solo se lee con permisos de administrador.
 Con permisos aparece el uso de cada motor. Las frecuencias, los monitores y lo que declaran Vulkan y OpenGL salen sin pedir nada.
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
 * Sin sensor de temperatura propio: se muestra la del procesador. Esta gráfica va dentro del procesador y comparte con la CPU la temperatura del paquete.
 
@@ -1004,7 +1004,7 @@ Sensores: 87 en 7 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.opencl` (este equipo no lo expone): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
 - `modules` (requiere permisos de administrador): Los módulos de memoria están en la tabla SMBIOS, que el kernel reserva al administrador.
 - `spd` (este equipo no lo expone): Del chip SPD de la memoria solo se lee su primera página. (27-0051: ENXIO; 27-0053: ENXIO)
 - `gpus.0` (requiere permisos de administrador): El uso de la gráfica solo se lee con permisos de administrador.

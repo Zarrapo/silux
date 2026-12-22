@@ -99,7 +99,7 @@ DEDICATED_ROWS = frozenset({"gpu.clock.core", "gpu.clock.memory"})
 # folded in a grey line under the header, not a notice (the author's
 # decision).
 FOLDED_NOTES = frozenset({"prov.drm.nouveau", "prov.apis.noopencl", "prov.apis.novaapi",
-                          "prov.apis.novulkan", "deps.graphics.opencl"})
+                          "prov.apis.novulkan", "deps.graphics.loader"})
 
 
 def is_folded(note) -> bool:
@@ -1652,9 +1652,7 @@ class GpuSection(QWidget):
         self.now_pie.setText(foot if keep else "")
         self.now_pie.setVisible(bool(foot) and keep)
         self.now_card.setVisible(keep)
-        # Under the line's title, «Esta gráfica no publica…» said it twice.
-        self._now_gap = ("" if keep or not gaps else _("gpu.now.gap.line").format(
-            engines=render.enumeration(gaps, "list.and")))
+        self._now_gap = "" if keep else foot
         # A driver that doesn't publish the card's temperature (radeon
         # without hwmon): its tile and row go, and this says why.
         self._temp_gap = (_("gpu.unread.temp").format(driver=gpu.driver)
@@ -1662,7 +1660,9 @@ class GpuSection(QWidget):
         self._apply_unread()
 
     def _apply_unread(self) -> None:
-        """The folded grey line: what this card's driver doesn't give
+        """The folded grey line, why some data is missing. Its heading speaks
+        of neither the card nor its driver, as a library that isn't installed
+        is neither's fault. Under it, what this card's driver doesn't give
         (`FOLDED_NOTES`), the temperature it doesn't publish unless one of
         those says it (nouveau's), what «Ahora mismo» would have said had it
         any bar, and the libraries nobody expects here. Rebuilt only when

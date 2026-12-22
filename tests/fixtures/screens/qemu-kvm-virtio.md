@@ -197,9 +197,9 @@ Sin medir todavía.
 
 Red Hat
 
-#### Lo que esta gráfica no publica en este equipo
+#### Por qué faltan algunos datos
 
-* El uso de su motor gráfico y su motor de vídeo.
+* Esta gráfica no publica cuánto se usa su motor gráfico ni su motor de vídeo.
 * Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo.
 * Sin OpenCL: no hay ningún driver instalado.
 * Sin VA-API: su driver no da ningún códec.
@@ -466,9 +466,9 @@ Sensores: 9 en 3 dispositivos
 
 **Datos que faltan:**
 
-- `gpus.apis.vulkan` (este equipo no lo expone): Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo.
-- `gpus.apis.opencl` (este equipo no lo expone): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
-- `gpus.apis.vaapi` (este equipo no lo expone): Sin VA-API: su driver no da ningún códec. (vaapi=codecs)
+- `gpus.apis.vulkan` (biblioteca gráfica no disponible): Sin Vulkan: ningún driver instalado ve ninguna de las gráficas de este equipo.
+- `gpus.apis.opencl` (biblioteca gráfica no disponible): Sin OpenCL: no hay ningún driver instalado. (opencl=platforms)
+- `gpus.apis.vaapi` (biblioteca gráfica no disponible): Sin VA-API: su driver no da ningún códec. (vaapi=codecs)
 - `cpu.clocks.current_hz` (este equipo no lo expone): El hipervisor no expone la frecuencia del procesador.
 - `cpu.temp_c` (este equipo no lo expone): El hipervisor no expone la temperatura del procesador.
 - `cpu.power` (este equipo no lo expone): Esta CPU no expone contadores de energía RAPL.
