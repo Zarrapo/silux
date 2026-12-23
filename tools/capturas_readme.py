@@ -29,6 +29,7 @@ looks for.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import pathlib
@@ -271,12 +272,33 @@ def leave_nothing_cut(application, page) -> None:
     print("  ojo: algo queda cortado por abajo", file=sys.stderr)
 
 
+# What the anonymizer writes in place of a name, in Spanish whatever the
+# window's language: the reports are read with it («/media/unidad1»).
+SUBSTITUTES_IN_ENGLISH = {"unidad": "drive", "volumen": "volume", "interfaz": "interface"}
+_SUBSTITUTE = re.compile(rf"(?<![A-Za-z])({'|'.join(SUBSTITUTES_IN_ENGLISH)})(?=\d+\b)")
+
+
+def in_english(value):
+    """A covered snapshot with those substitutes in English, for the pictures
+    in English."""
+    if isinstance(value, str):
+        return _SUBSTITUTE.sub(lambda found: SUBSTITUTES_IN_ENGLISH[found[1]], value)
+    if isinstance(value, tuple) and not hasattr(value, "_fields"):
+        return tuple(map(in_english, value))
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        changed = {field.name: new for field in dataclasses.fields(value) if field.init
+                   and (new := in_english(old := getattr(value, field.name))) != old}
+        return dataclasses.replace(value, **changed) if changed else value
+    return value
+
+
 def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -> None:
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     os.environ["QT_SCALE_FACTOR"] = str(SCALE)
     sys.path.insert(0, str(ROOT))
     from PySide6.QtWidgets import QApplication, QScrollArea
 
+    from silux import i18n
     from silux.collector import Collector
     from silux.privacidad import anonymize
     from silux.ui import app as appmod
@@ -288,7 +310,8 @@ def take(destination: pathlib.Path, what: str, seconds: int, size: str = SIZE) -
     collector = Collector()
 
     def sample() -> None:
-        window._on_sample(anonymize(collector.snapshot()))
+        covered = anonymize(collector.snapshot())
+        window._on_sample(in_english(covered) if i18n.current() == "en" else covered)
         application.processEvents()
 
     def settle(seconds: float) -> None:

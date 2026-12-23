@@ -7,17 +7,17 @@
 Silux shows what hardware a Linux PC has and what it is doing: processor, memory, graphics, disks, network, battery and sensors.
 It does what CPU-Z, GPU-Z and HWMonitor do on Windows, in one program, and when it can't read something it tells you why.
 
-![The CPU test while it renders](capturas/en/prueba-cpu.webp)
+![Home](capturas/en/inicio.webp)
 
-| Home | CPU |
+| CPU | Caches |
 |:---:|:---:|
-| ![Home](capturas/en/inicio.webp) | ![CPU](capturas/en/cpu.webp) |
-| **Caches** | **Motherboard** |
-| ![Caches](capturas/en/caches.webp) | ![Motherboard](capturas/en/placa.webp) |
-| **Graphics** | **Storage** |
-| ![Graphics](capturas/en/graficos.webp) | ![Storage](capturas/en/almacenamiento.webp) |
-| **Sensors** | **Memory test** |
-| ![Sensors](capturas/en/sensores.webp) | ![Memory test](capturas/en/prueba-memoria.webp) |
+| ![CPU](capturas/en/cpu.webp) | ![Caches](capturas/en/caches.webp) |
+| **Motherboard** | **Graphics** |
+| ![Motherboard](capturas/en/placa.webp) | ![Graphics](capturas/en/graficos.webp) |
+| **Storage** | **Sensors** |
+| ![Storage](capturas/en/almacenamiento.webp) | ![Sensors](capturas/en/sensores.webp) |
+| **CPU test** | **Memory test** |
+| ![CPU test](capturas/en/prueba-cpu.webp) | ![Memory test](capturas/en/prueba-memoria.webp) |
 
 ## Download
 
