@@ -10,14 +10,19 @@ drives' and the network's tiles have none.
 """
 
 import dataclasses
+import pathlib
+import random
+import tempfile
 import unittest
+from collections import deque
 from unittest import mock
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QFontMetrics, QImage
 
 from silux import render
-from silux.charts import guided_ends
+from silux.charts import Series, guided_ends
+from silux.history_store import HistoryStore
 from silux.settings import Preferences
 from silux.ui import theme, widgets
 from silux.ui.widgets import Sparkline, StatTile
@@ -68,6 +73,37 @@ class TestTheScale(unittest.TestCase):
         self.assertEqual(ends("W", 5.0, 60.0, limit=65.0, before=120.0), (0.0, 65.0))
         # A limit changed while it runs.
         self.assertEqual(ends("W", 5.0, 60.0, limit=100.0, before=65.0), (0.0, 100.0))
+
+    def test_a_part_that_lives_at_its_limit_doesnt_move_it(self):
+        """An hour of a card a little under its limit, with half a point of
+        noise: the axis went from 340 to 400 W and back every two minutes."""
+        for unit, usual, shown in (("W", 340.0, (1.0, 0.0)), ("W", 65.0, (1.0, 0.0)),
+                                   ("°C", 100.0, (1.0, 0.0)),
+                                   ("°C", render.in_temperature_unit(93.0) + 1 / 3, FAHRENHEIT)):
+            for share in (0.985, 0.99, 1.0):
+                noise = random.Random(5)
+                seen, before, tops = deque(maxlen=45), None, []
+                for _second in range(3600):
+                    seen.append(usual * noise.gauss(share, 0.005))
+                    before = ends(unit, min(seen), max(seen), limit=usual, before=before,
+                                  shown=shown)[1]
+                    self.assertLessEqual(max(seen), before)
+                    tops.append(round(before, 6))
+                changes = sum(a != b for a, b in zip(tops, tops[1:]))
+                with self.subTest(unit=unit, usual=usual, share=share):
+                    self.assertLessEqual(changes, 1)
+
+    def test_past_its_limit_it_comes_back_once_well_under(self):
+        high = [340.0, 341.0, 330.0, 324.0, 322.9, 339.0, 340.0, 341.0]
+        before, tops = None, []
+        for need in high:
+            before = ends("W", 5.0, need, limit=340.0, before=before)[1]
+            tops.append(before)
+        self.assertEqual(tops, [340.0, 400.0, 400.0, 400.0, 340.0, 340.0, 340.0, 400.0])
+        # A limit lowered with the points close under the new one, or past it:
+        # the end of before was a limit too, not a scale that went past.
+        self.assertEqual(ends("W", 5.0, 196.0, limit=200.0, before=340.0), (0.0, 200.0))
+        self.assertEqual(ends("W", 5.0, 210.0, limit=200.0, before=340.0), (0.0, 240.0))
 
     def test_without_a_limit_a_round_figure_over_what_was_measured(self):
         for unit, high, top in (("W", 27.8, 30.0), ("W", 30.0, 40.0), ("W", 0.3, 1.0),
@@ -192,6 +228,114 @@ class TestThePages(_Windows):
             self.assertTrue(all(tile.chart._guide_figure is None for tile in tiles))
 
 
+class TestUnderZeroAndBack(unittest.TestCase):
+    def test_no_guides_while_it_is_and_the_usual_scale_after(self):
+        """A card in the frost: under zero, the axis of its own points and
+        nothing written; above it again, the usual one, not one kept from
+        there."""
+        chart = Sparkline(theme.palette_for(qt.app(), "dark"), widgets.TILE_SAMPLES)
+        self.addCleanup(qt.close_and_delete, chart)
+        chart.set_guides(render.axis_figure, render.axis_figures, lambda: (1.0, 0.0))
+        chart.setMinimumHeight(1)
+        chart.resize(320, 69)
+        series = Series("card/temp", "°C")
+
+        def after(*values):
+            for value in values:
+                chart.add(series, value)
+            return chart._base()["escala"], figures(chart)
+        self.assertEqual(after(5.0, 12.0), ((0.0, 100.0), DEGREES))
+        room = chart._guide_room
+        (low, high), said = after(-8.0, -7.0)
+        self.assertLess(low, -8.0)
+        self.assertLess(high, 50.0)
+        self.assertEqual(said, [])
+        self.assertEqual(after(*[4.0] * 46), ((0.0, 100.0), DEGREES))
+        self.assertEqual(chart._guide_room, room)
+
+    def test_a_scale_of_before_the_frost_isnt_taken_up_again(self):
+        """Both ways, each kind of axis starts afresh."""
+        chart = Sparkline(theme.palette_for(qt.app(), "dark"), 5)
+        self.addCleanup(qt.close_and_delete, chart)
+        chart.set_guides(render.axis_figure, render.axis_figures, lambda: (1.0, 0.0))
+        seen = []
+        with mock.patch.object(widgets, "guided_ends", side_effect=lambda *a: (
+                seen.append(a[4]), guided_ends(*a))[1]):
+            for value in (110.0, 111.0, -8.0, *[20.0] * 7):
+                chart.add(Series("card/temp", "°C"), value)
+                chart._base()
+        # 120 °C while it was, and nothing on the first sample back.
+        self.assertIn(120.0, seen)
+        back = next(n for n, before in enumerate(seen) if n > 3 and before is not None)
+        self.assertIsNone(seen[back - 1])
+        self.assertEqual(seen[back], 100.0)
+
+
+class TestBackInTimeWithTheWheel(_Windows):
+    """The curve is of means and the figure at its peak the highest sample."""
+
+    NOW = 1_800_000_000.0
+
+    def _chart(self, guided: bool, watts=150.0, peak=430.0, back_at=120, size=(320, 69)):
+        """Five minutes of a power with one second far over it."""
+        store = HistoryStore(pathlib.Path(tempfile.mkdtemp(prefix="silux-tile-wheel-")),
+                             clock=lambda: self.NOW)
+        self.addCleanup(store.close)
+        series = Series("card/power", "W")
+        for back in range(300, 0, -1):
+            store.record(series.key, series.unit, peak if back == back_at else watts,
+                         self.NOW - back)
+        chart = Sparkline(theme.palette_for(qt.app(), "dark"), widgets.TILE_SAMPLES)
+        self.addCleanup(qt.close_and_delete, chart)
+        chart.set_formatter(render.watts)
+        if guided:
+            chart.set_guides(render.axis_figure, render.axis_figures, lambda: (1.0, 0.0))
+        chart.setMinimumHeight(1)
+        chart.resize(*size)
+        chart.add(series, watts, (0.0, 340.0))
+        for patch in (mock.patch.object(chart, "_store", lambda: store),
+                      mock.patch.object(widgets.time, "time", lambda: self.NOW)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        chart._span = 1
+        chart._escala = None
+        chart._told(new_point=False)
+        return chart
+
+    def test_the_peak_is_where_the_scale_says(self):
+        chart = self._chart(True)
+        base = chart._base()
+        self.assertEqual(figures(chart), ["500 W", "250 W", "0 W"])
+        peak, rect = base["pico"], base["rect"]
+        self.assertEqual(peak["texto"], "430 W")
+        self.assertAlmostEqual((rect.bottom() - peak["punto"].y()) / rect.height(), 430 / 500)
+        # The curve stays the means', and its mark is drawn over it.
+        self.assertGreater(base["points"][peak["indice"]].y(), peak["punto"].y() + 10)
+        circles = []
+        with mock.patch.object(widgets.QPainter, "drawEllipse",
+                               lambda _painter, at, rx, _ry: circles.append(at)):
+            chart.render(QImage(chart.size(), QImage.Format.Format_ARGB32))
+        self.assertIn(peak["punto"], circles)
+        self.assertNotIn(base["points"][peak["indice"]], circles)
+
+    def test_without_a_scale_beside_it_as_it_was(self):
+        chart = self._chart(False)
+        base = chart._base()
+        self.assertEqual(base["escala"], (0.0, 340.0))
+        self.assertEqual(base["pico"]["punto"], base["points"][base["pico"]["indice"]])
+
+    def test_its_figure_stays_out_of_the_scales_column(self):
+        """A peak at the oldest edge, whose figure is centred over it."""
+        for size in ((320, 91), (230, 91)):
+            chart = self._chart(True, peak=200.0, back_at=298, size=size)
+            peak = chart._base()["pico"]
+            self.assertLess(peak["punto"].x() - peak["caja"].width() / 2, chart._guide_room)
+            self.assertLess(peak["caja"].bottom(), peak["punto"].y())
+            self.assertGreater(chart._guide_room, 0)
+            self.assertIsNotNone(peak["caja"])
+            self.assertGreaterEqual(peak["caja"].left(), chart._guide_room)
+
+
 class TestTheirHeight(_Windows):
     def _heights(self, size, letter="normal"):
         """The height all of them have, on both pages, once seen level."""
@@ -212,7 +356,35 @@ class TestTheirHeight(_Windows):
         self.assertEqual(self._heights((1366, 768)), one)
         tall = self._heights((1920, 1080))
         self.assertGreater(tall, 1.5 * one)
-        self.assertLessEqual(self._heights((2560, 1440)), round(2.2 * one))
+        self.assertLessEqual(self._heights((2560, 1440)), round(2.2 * one) + 5)
+
+    def test_a_card_that_comes_later_is_as_tall(self):
+        """An external one plugged in with the page open."""
+        window = self.window()
+        two = shared_snapshot(EQUIPOS / "ryzen5-5600g-rx5500xt")
+        window.select_section("Gráficos")
+        window._on_sample(later(dataclasses.replace(two, gpus=two.gpus[:1]), 1))
+        geometry.settle(qt.app(), 4)
+        window._on_sample(later(two, 2))
+        geometry.settle(qt.app(), 4)
+        first, second = window.graphics_page._sections
+        heights = {tile.chart.minimumHeight() for tile in (*first.tiles, *second.tiles)}
+        self.assertEqual(len(heights), 1)
+        self.assertGreater(heights.pop(), theme.NORMAL.chart_height)
+
+    def test_the_upper_figure_is_level_with_its_line_and_off_the_text_above(self):
+        window = self.window()
+        self.shown(window, "5800x3d")
+        for tile in window.graphics_page._sections[0].tiles:
+            chart = tile.chart
+            (line, _text, place), *_rest = chart._guides_of(chart._base())
+            metrics = QFontMetrics(chart._guide_font())
+            middle = place.y() + metrics.ascent() - metrics.capHeight() / 2
+            self.assertAlmostEqual(middle, line, delta=1.0)
+            # From the foot of the line above to the top of its digits.
+            above = (chart.mapTo(tile, QPoint(0, 0)).y() - tile.detail.geometry().bottom()
+                     + place.y() + metrics.ascent() - metrics.capHeight())
+            self.assertGreaterEqual(above, 5 + widgets.GUIDED_TILE_AIR)
 
     def test_three_or_none(self):
         for size, letter in (((1366, 768), "normal"), ((900, 680), "normal"),

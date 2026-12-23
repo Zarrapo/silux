@@ -75,14 +75,13 @@ from PySide6.QtWidgets import (
 
 from .. import render
 from ..charts import (
-    GUIDED_SHRINK,
-    LEAST_TOP,
     ChartHistory,
     Guides,
     Series,
     Shown,
     guide_top,
     guided_ends,
+    home_end,
 )
 from ..i18n import _
 from ..model import Need
@@ -2021,6 +2020,9 @@ class Sparkline(QWidget):
     GUIDE_MOST_ROOM = 0.25
     # The least from a guide to the next, in lines of its figures' letter.
     GUIDE_LEAST_GAP = 1.4
+    # Over the upper guide, inside the chart: a tile's «de 340 W» and the
+    # scale's «340 W» under it read as one text (`fit_the_tiles`).
+    air_above = 0
 
     def set_guides(self, figure, widest,
                    shown: Optional[Callable[[], tuple[float, float]]] = None) -> None:
@@ -2044,14 +2046,16 @@ class Sparkline(QWidget):
         series, figure = self.series, self._guide_figure
         if figure is None or series is None:
             return None
-        history, chart = self._history, self._chart
-        shown = self._guide_shown or (lambda: (1.0, 0.0))
+        history, chart, shown = self._history, self._chart, self._guide_shown
 
         def ends(low: float, high: float, before: Optional[float]):
             now = history.shown(chart)
             limits = now.limits if now is not None and now.series == series else None
-            return guided_ends(series.unit, low, high, limits[1] if limits else None,
-                               before, shown())
+            limit = limits[1] if limits else None
+            if shown is not None:
+                return guided_ends(series.unit, low, high, limit, before, shown())
+            # Home's. A stretch of before can have gone past its end of now.
+            return 0.0, max(home_end(series.unit, high, limit, before), guide_top(high))
         return Guides(ends, lambda value: figure(value, series.unit))
 
     def _fit_the_guides(self) -> None:
@@ -2062,7 +2066,8 @@ class Sparkline(QWidget):
         if self._guide_figure is None or self.series is None:
             return
         metrics = QFontMetrics(self._guide_font())
-        if (self.height() - self.PEAK_HALO - 1) / 2 < self.GUIDE_LEAST_GAP * metrics.height():
+        tall = self.height() - self.air_above - self.PEAK_HALO - 1
+        if tall / 2 < self.GUIDE_LEAST_GAP * metrics.height():
             # Too low for the three (a tile on a laptop's screen): none.
             return
         room = self.GUIDE_AIR + max((metrics.horizontalAdvance(text) for text
@@ -2075,15 +2080,9 @@ class Sparkline(QWidget):
         return ui_font(max(7, theme.METRICS.small_pt - 2))
 
     def _guided_top(self, values: list[float]) -> float:
-        """Where the axis of one of Home's charts ends, always a round figure:
-        the range's own end when the page gave one, or what its points ask."""
-        if self._ceiling is not None:
-            return guide_top(self._ceiling)
-        need = max(LEAST_TOP.get(self.series.unit, 0.0), *values)
-        before = self._escala[1] if self._escala is not None else 0.0
-        if need <= before and guide_top(need) > before * GUIDED_SHRINK:
-            return before
-        return guide_top(need)
+        """Where the axis of one of Home's charts ends (`charts.home_end`)."""
+        return home_end(self.series.unit, max(values), self._ceiling,
+                        self._escala[1] if self._escala is not None else None)
 
     def _guided_scale(self, values: list[float]) -> Optional[tuple[float, float]]:
         """The axis of a chart with guides, or None where its points can't
@@ -2473,10 +2472,16 @@ class Sparkline(QWidget):
             return self._cache[1]
         rect = self._recuadro()
         values = list(self._values)
+        # Back in time with the wheel, the curve is of means and the figure at
+        # its peak the highest sample. Where a scale is written beside it,
+        # that one has its room in it and its mark at its height: «430 W» sat
+        # on a curve of 170, in a scale that ended at 340.
+        peak = (self._span_peak if self._span and self._span_peak is not None
+                and self._guide_figure is not None else None)
         if self._cache is not None and self._cache[0][0] == self._version:
             low, high = self._cache[1]["escala"]       # el mismo dato, otro tamaño
         else:
-            low, high = self._escala_visible(values)
+            low, high = self._escala_visible([*values, peak[1]] if peak else values)
         origen, step = self._geometria()
 
         def point(i: int, v: float) -> QPointF:
@@ -2485,10 +2490,13 @@ class Sparkline(QWidget):
                            max(rect.top(), min(rect.bottom(), y)))
 
         points = [point(i, v) for i, v in enumerate(values)]
+        marked = list(points)
+        if peak:
+            marked[peak[0]] = point(*peak)
         base = {"rect": rect, "points": points, "values": values, "escala": (low, high),
                 "area": curva_suave(points, cerrar_en=rect.bottom()),
                 "linea": curva_suave(points),
-                "pico": self._pico(rect, points, values, (low, high))}
+                "pico": self._pico(rect, marked, values, (low, high))}
         self._cache = (clave, base)
         return base
 
@@ -2516,6 +2524,8 @@ class Sparkline(QWidget):
         # A marked chart leaves room above for the peak's halo, and one with
         # guides for the upper figure, level with its line.
         top = self.PEAK_HALO + 0.5 if self._marked or self._guide_room else 3.5
+        if self._guide_room:
+            top += self.air_above
         return QRectF(self.rect()).adjusted(0.5, top, -0.5, -0.5)
 
     def _dibujar_eje(self, painter: QPainter, rect: QRectF) -> None:
@@ -2583,11 +2593,11 @@ class Sparkline(QWidget):
         painter.restore()
         pico = base["pico"]
         offset = whole + fraction
-        if pico is not None and base["points"][pico["indice"]].x() + offset + self.PEAK_HALO > edge:
+        if pico is not None and pico["punto"].x() + offset + self.PEAK_HALO > edge:
             painter.save()
             painter.setClipRect(QRectF(edge, 0, self.width() - edge, self.height()))
             painter.translate(offset, 0)
-            self._dibujar_pico(painter, base["points"], pico)
+            self._dibujar_pico(painter, pico)
             painter.restore()
 
     def _draw_end(self, painter: QPainter, points: list, offset: float) -> None:
@@ -2628,7 +2638,7 @@ class Sparkline(QWidget):
         return self._layers.image((fraction,), size, draw)
 
     def _draw_curve(self, painter: QPainter, base: dict) -> None:
-        rect, points = base["rect"], base["points"]
+        rect = base["rect"]
         gradient = QLinearGradient(0, rect.top(), 0, rect.bottom())
         gradient.setColorAt(0.0, self._p.q("accent", 0.36 if self._marked else 0.28))
         gradient.setColorAt(1.0, self._p.q("accent", 0.0 if self._marked else 0.02))
@@ -2640,7 +2650,7 @@ class Sparkline(QWidget):
         painter.setPen(pen)
         painter.drawPath(base["linea"])
 
-        self._dibujar_pico(painter, points, base["pico"])
+        self._dibujar_pico(painter, base["pico"])
 
     def hideEvent(self, event) -> None:  # noqa: N802
         # Out of sight its images are only memory; the next paint draws them.
@@ -2674,7 +2684,7 @@ class Sparkline(QWidget):
         indice = self._indice_del_pico(scale)
         if indice is None:
             return None
-        pico = {"indice": indice, "texto": None, "caja": None}
+        pico = {"indice": indice, "punto": points[indice], "texto": None, "caja": None}
         if self._formatter is None or not self._peak_figure:
             return pico
         # Back in time, each point is a stretch's mean: the figure is the
@@ -2693,10 +2703,10 @@ class Sparkline(QWidget):
             pico.update(texto=texto, caja=caja, letra=letra)
         return pico
 
-    def _dibujar_pico(self, painter: QPainter, points: list, pico: Optional[dict]) -> None:
+    def _dibujar_pico(self, painter: QPainter, pico: Optional[dict]) -> None:
         if pico is None:
             return
-        punto = points[pico["indice"]]
+        punto = pico["punto"]
         painter.setPen(Qt.PenStyle.NoPen)
         if self._marked:
             painter.setBrush(QBrush(self._p.q("accent", 0.22)))
@@ -2979,6 +2989,8 @@ TILE_SAMPLES = 45
 # a laptop's screen, as everywhere, and from that page's height (in pixels) up
 # this share of what is left over, to so many of a tile's chart.
 GUIDED_TILE_FROM, GUIDED_TILE_SHARE, GUIDED_TILE_MOST = 740, 0.11, 2.2
+# Between the line under a tile's name and its scale's upper figure, in pixels.
+GUIDED_TILE_AIR = 5
 
 
 def guide_the_tiles(tiles: Iterable["StatTile"], fahrenheit: Callable[[], bool]) -> None:
@@ -2996,8 +3008,11 @@ def fit_the_tiles(tiles: Iterable["StatTile"], page_height: int) -> None:
     """Their four charts as tall as the page lets them, all alike."""
     one = theme.METRICS.chart_height
     over = max(0, page_height - GUIDED_TILE_FROM) * GUIDED_TILE_SHARE
+    # Besides that height, and none where they are as low as everywhere.
+    air = min(GUIDED_TILE_AIR, round(over))
     for tile in tiles:
-        tile.chart.setMinimumHeight(round(min(GUIDED_TILE_MOST * one, one + over)))
+        tile.chart.air_above = air
+        tile.chart.setMinimumHeight(round(min(GUIDED_TILE_MOST * one, one + over)) + air)
 
 
 class StatTile(Card):
