@@ -20,6 +20,7 @@ que hace falta.
 
 - **Desinstalar Silux**: al final de Ajustes, eliges qué quitar: accesos directos, el programa (a la papelera), tus preferencias e historial y los permisos de administrador
 - Al crear un acceso directo eliges la ubicación definitiva de Silux: `~/AppImages`, otra carpeta o la actual
+- Al mover Silux a otra carpeta, se vuelve a abrir con su ventana
 
 ---
 
