@@ -17,7 +17,8 @@ alguien instala la entrada desde la terminal con la página abierta, se ve.
 
 from __future__ import annotations
 
-from typing import Callable, Optional, Sequence
+import pathlib
+from typing import Callable, Optional, Sequence, Union
 
 from PySide6.QtCore import (
     QEvent,
@@ -766,12 +767,7 @@ class SettingsPage(ScrollPage):
         self.desktop_path.setObjectName("Muted")
         self.desktop_path.setWordWrap(True)
         self.desktop_path.setFont(ui_font(m.small_pt))
-        self.desktop_fragile = Label(_("settings.shortcut.fragile"))
-        self.desktop_fragile.setObjectName("WarnText")
-        self.desktop_fragile.setWordWrap(True)
-        self.desktop_fragile.setFont(ui_font(m.small_pt))
         card = self._grupo(_("settings.group.desktop"), self.menu_row, self.shortcut_row, arreglo)
-        card.body.addWidget(self.desktop_fragile)
         card.body.addWidget(self.desktop_path)
         return card
 
@@ -1028,9 +1024,6 @@ class SettingsPage(ScrollPage):
         self.desktop_path.setText(_(clave).format(ruta=render.home_path(ruta)) if ruta else "")
         self.desktop_path.setToolTip(ruta)
         self.desktop_path.setVisible(bool(ruta))
-        self.desktop_fragile.setVisible(
-            lanzador.mode == "appimage" and bool(lanzador.command)
-            and not desktop.in_appimages(lanzador.command[0]) and desktop.points_here(lanzador))
 
     def _on_switch(self, cual: str, encendido: bool) -> None:
         menu = encendido if cual == "menu" else self.menu_switch.isChecked()
@@ -1039,7 +1032,7 @@ class SettingsPage(ScrollPage):
 
     def _poner(self, menu: bool, en_escritorio: bool, preguntar: bool) -> None:
         """Writes the shortcuts; turning one on (or pointing them here) from an
-        AppImage outside ~/AppImages first asks whether to move it there."""
+        AppImage outside ~/AppImages first asks where to keep it."""
         lanzador = desktop.current_launcher()
         if (preguntar and lanzador.mode == "appimage" and lanzador.command
                 and not desktop.in_appimages(lanzador.command[0])):
@@ -1048,24 +1041,27 @@ class SettingsPage(ScrollPage):
                 self.refresh_desktop()
                 return
             if respuesta:
-                self._mover_y_aplicar(lanzador.command[0], menu, en_escritorio)
+                self._mover_y_aplicar(lanzador.command[0], respuesta, menu, en_escritorio)
                 return
         self._aplicar(menu, en_escritorio)
 
     def add_to_menu(self) -> None:
-        """The menu entry, as its switch here puts it: asking first whether to
-        move an AppImage outside ~/AppImages."""
+        """The menu entry, as its switch here puts it: asking first where to
+        keep an AppImage outside ~/AppImages."""
         self._poner(True, self.desktop_shortcut.isChecked(), preguntar=True)
 
-    def _preguntar_mover(self, ruta: str) -> Optional[bool]:
-        """True: move it; False: leave it where it is; None: closed."""
+    def _preguntar_mover(self, ruta: str) -> Union[pathlib.Path, bool, None]:
+        """The folder to move it to; False: leave it where it is; None:
+        cancelled."""
         from ..dialogs import MoveAppImageDialog
 
-        dialogo = MoveAppImageDialog(ruta, self)
+        # On the window, not on this page: the sheet makes a scroll area's
+        # grandchildren transparent, and its folder chooser came up black.
+        dialogo = MoveAppImageDialog(ruta, self.window())
         self._caja_mover = dialogo
         dialogo.exec()
         dialogo.deleteLater()
-        return {"move": True, "leave": False}.get(dialogo.choice)
+        return {"move": dialogo.folder, "leave": False}.get(dialogo.choice)
 
     def repoint_shortcuts(self) -> None:
         """On start: shortcuts to an AppImage the user moved follow it, and
@@ -1103,11 +1099,12 @@ class SettingsPage(ScrollPage):
     def _aplicar(self, menu: bool, en_escritorio: bool) -> None:
         self._en_segundo_plano(lambda: desktop.set_shortcuts(menu, en_escritorio))
 
-    def _mover_y_aplicar(self, ruta: str, menu: bool, en_escritorio: bool) -> None:
-        """Moves the AppImage into ~/AppImages, points the shortcuts there and,
+    def _mover_y_aplicar(self, ruta: str, folder: pathlib.Path,
+                         menu: bool, en_escritorio: bool) -> None:
+        """Moves the AppImage into `folder`, points the shortcuts there and,
         when it is done, opens Silux from the new place."""
         def trabajo() -> None:
-            movido = desktop.move_to_appimages(ruta)
+            movido = desktop.move_appimage(ruta, folder)
             self._movido = (ruta, movido)
             lanzador = desktop.current_launcher({"APPIMAGE": str(movido.path)})
             desktop.set_shortcuts(menu, en_escritorio, lanzador)
@@ -1118,7 +1115,7 @@ class SettingsPage(ScrollPage):
 
         viejo, nuevo = movido
         if nuevo.copied:
-            QMessageBox.information(self, _("settings.shortcut.move.title"),
+            QMessageBox.information(self, _("settings.shortcut.create.title"),
                                     _("settings.shortcut.copied").format(
                                         nuevo=render.home_path(nuevo.path),
                                         viejo=render.home_path(viejo)))
